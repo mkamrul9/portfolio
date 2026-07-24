@@ -3,12 +3,37 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Download } from "lucide-react";
+import { Download, TerminalSquare } from "lucide-react";
 import { motion } from "framer-motion";
 import { FaFacebookF, FaLinkedinIn } from "react-icons/fa6";
-import { SiGithub, SiLeetcode } from "react-icons/si";
+import { SiGithub, SiLeetcode, SiCodeforces } from "react-icons/si";
+import { useState, useEffect } from "react";
 
 export default function Hero() {
+    const [text, setText] = useState("");
+    const fullText = "Kamrul Islam";
+    const [cursorVisible, setCursorVisible] = useState(true);
+
+    useEffect(() => {
+        let index = 0;
+        const timer = setInterval(() => {
+            if (index <= fullText.length) {
+                setText(fullText.substring(0, index));
+                index++;
+            } else {
+                clearInterval(timer);
+            }
+        }, 150);
+        return () => clearInterval(timer);
+    }, []);
+
+    useEffect(() => {
+        const cursorTimer = setInterval(() => {
+            setCursorVisible((v) => !v);
+        }, 500);
+        return () => clearInterval(cursorTimer);
+    }, []);
+
     const containerVariants = {
         hidden: { opacity: 0 },
         visible: {
@@ -29,46 +54,45 @@ export default function Hero() {
     return (
         <section
             id="home"
-            className="flex min-h-screen items-center justify-center overflow-hidden bg-zinc-950 pt-20"
+            className="flex min-h-screen items-center justify-center overflow-hidden pt-20"
         >
             <div className="relative mx-auto flex max-w-7xl flex-col-reverse items-center gap-12 px-4 sm:px-6 lg:flex-row lg:px-8">
-                <div className="animate-blob absolute top-20 left-10 h-72 w-72 rounded-full bg-violet-400 opacity-20 blur-2xl"></div>
-                <div className="animate-blob animation-delay-2000 absolute top-20 right-10 h-72 w-72 rounded-full bg-fuchsia-400 opacity-20 blur-2xl"></div>
-
                 <motion.div
                     className="z-10 flex-1 text-center md:text-left"
                     variants={containerVariants}
                     initial="hidden"
                     animate="visible"
                 >
-                    <motion.h2
-                        variants={itemVariants}
-                        className="mb-3 font-bold tracking-widest text-violet-200 uppercase"
-                    >
-                        Welcome to my universe
-                    </motion.h2>
+                    <motion.div variants={itemVariants} className="mb-4 inline-flex items-center gap-2 border border-[#00FF41]/30 bg-[#00FF41]/10 px-3 py-1 text-sm font-mono text-[#00FF41]">
+                        <TerminalSquare size={16} />
+                        <span>System initializing...</span>
+                    </motion.div>
+                    
                     <motion.h1
                         variants={itemVariants}
-                        className="mb-4 text-5xl font-extrabold tracking-tight text-zinc-100 md:text-7xl"
+                        className="mb-4 text-4xl font-extrabold tracking-tight text-zinc-100 md:text-6xl lg:text-7xl font-mono"
                     >
-                        Hi, I&apos;m{" "}
-                        <span className="bg-linear-to-r from-violet-300 via-violet-400 to-fuchsia-400 bg-clip-text text-transparent">
-                            Kamrul Islam
+                        <span className="text-zinc-500">{"user@host:~ $"}</span>{" "}
+                        <span className="text-[#00FF41]">
+                            {text}
+                            <span className={cursorVisible ? "opacity-100" : "opacity-0"}>_</span>
                         </span>
                     </motion.h1>
+                    
                     <motion.h3
                         variants={itemVariants}
-                        className="mb-6 text-2xl font-medium text-zinc-300 md:text-4xl"
+                        className="mb-6 text-xl font-medium text-zinc-400 md:text-3xl font-mono"
                     >
-                        Full Stack Developer
+                        &gt; Full Stack Software Engineer
                     </motion.h3>
+                    
                     <motion.p
                         variants={itemVariants}
-                        className="mx-auto mb-8 max-w-2xl text-lg leading-relaxed text-zinc-400 md:mx-0"
+                        className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-zinc-500 md:mx-0 font-mono"
                     >
-                        I engineer robust, scalable, and user-centric web applications.
-                        Passionate about solving complex system design challenges and
-                        bringing innovative ideas to life on the web.
+                        // I engineer robust, scalable, and user-centric web applications.
+                        <br />
+                        // Passionate about solving complex system design challenges.
                     </motion.p>
 
                     <motion.div
@@ -77,23 +101,24 @@ export default function Hero() {
                     >
                         <motion.a
                             whileHover={{
-                                scale: 1.05,
-                                boxShadow: "0px 10px 20px rgba(168, 85, 247, 0.28)",
+                                scale: 1.02,
+                                boxShadow: "0px 0px 15px rgba(0, 255, 65, 0.4)",
                             }}
-                            whileTap={{ scale: 0.95 }}
-                            href="/Resumemarch.pdf"
-                            download="Resumemarch.pdf"
-                            className="flex items-center gap-2 rounded-full bg-linear-to-r from-violet-400 to-fuchsia-400 px-8 py-4 font-bold text-zinc-950 transition-all"
+                            whileTap={{ scale: 0.98 }}
+                            href="https://drive.google.com/file/d/1cpOm7HtzcNkGzItXYykhO_tIySzdpsvy/view?usp=sharing"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 border border-[#00FF41] bg-[#00FF41]/10 px-8 py-4 font-mono font-bold text-[#00FF41] transition-all hover:bg-[#00FF41] hover:text-black"
                         >
-                            <Download size={22} />
-                            Download Resume
+                            <Download size={20} />
+                            ACCESS_RESUME.exe
                         </motion.a>
-                        <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                             <Link
                                 href="#contact"
-                                className="inline-block rounded-full border-2 border-violet-400/35 px-8 py-4 font-bold text-zinc-200 transition-colors hover:border-violet-400 hover:text-violet-200"
+                                className="inline-block border border-zinc-700 bg-zinc-900 px-8 py-4 font-mono font-bold text-zinc-300 transition-colors hover:border-zinc-500 hover:text-white"
                             >
-                                Contact Me
+                                ./contact.sh
                             </Link>
                         </motion.div>
                     </motion.div>
@@ -114,12 +139,16 @@ export default function Hero() {
                             icon={<SiLeetcode size={14} />}
                         />
                         <SocialLink
+                            href="https://codeforces.com/profile/blue9"
+                            label="Codeforces"
+                            icon={<SiCodeforces size={14} />}
+                        />
+                        <SocialLink
                             href="https://www.facebook.com/kamrul.islam.648172/"
                             label="Facebook"
                             icon={<FaFacebookF size={14} />}
                         />
                     </motion.div>
-
                 </motion.div>
 
                 <motion.div
@@ -128,20 +157,22 @@ export default function Hero() {
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.8 }}
                 >
-                    <motion.div
-                        animate={{ y: [0, -20, 0] }}
-                        transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-                        className="relative h-72 w-72 overflow-hidden rounded-full border-8 border-violet-400/20 shadow-2xl md:h-96 md:w-96"
-                    >
-                        <Image
-                            src="/profilepic.jpeg"
-                            alt="Kamrul Islam"
-                            fill
-                            className="object-cover"
-                            sizes="(max-width: 768px) 18rem, 24rem"
-                            priority
-                        />
-                    </motion.div>
+                    <div className="relative h-72 w-72 md:h-96 md:w-96 p-2 border border-[#00FF41]/30 bg-[#050505]">
+                        <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#00FF41]"></div>
+                        <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#00FF41]"></div>
+                        <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#00FF41]"></div>
+                        <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#00FF41]"></div>
+                        <div className="relative h-full w-full overflow-hidden grayscale hover:grayscale-0 transition-all duration-500">
+                            <Image
+                                src="/profilepic.jpeg"
+                                alt="Kamrul Islam"
+                                fill
+                                className="object-cover opacity-80 mix-blend-screen"
+                                sizes="(max-width: 768px) 18rem, 24rem"
+                                priority
+                            />
+                        </div>
+                    </div>
                 </motion.div>
             </div>
         </section>
@@ -162,7 +193,7 @@ function SocialLink({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-violet-200 transition-colors hover:border-violet-300 hover:bg-violet-400/15"
+            className="inline-flex items-center gap-2 border border-zinc-800 bg-[#0a0a0a] px-3 py-1.5 text-xs font-mono font-semibold text-zinc-400 transition-colors hover:border-[#00FF41] hover:text-[#00FF41]"
         >
             {icon}
             {label}

@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { SiCodeforces, SiGithub, SiLeetcode, SiNpm } from "react-icons/si";
 import { FaFacebookF, FaLinkedinIn } from "react-icons/fa6";
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { Mail, MessageCircle, Phone, Terminal } from "lucide-react";
 
 export default function Footer() {
     const currentYear = new Date().getFullYear();
@@ -33,11 +33,12 @@ export default function Footer() {
     ];
 
     return (
-        <footer className="relative overflow-hidden border-t border-zinc-800 bg-zinc-950 py-10">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(192,132,252,0.2),transparent_45%)]" />
+        <footer className="relative overflow-hidden border-t border-[#00FF41]/20 bg-[#050505] py-10 font-mono">
             <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="flex flex-col items-center gap-5 text-zinc-400">
-                    <div className="text-xl font-bold tracking-wider text-violet-400">KI.</div>
+                    <div className="flex items-center gap-2 text-xl font-bold tracking-wider text-[#00FF41]">
+                        <Terminal size={20} /> KI_SYS_END
+                    </div>
                     <div className="flex flex-wrap items-center justify-center gap-3">
                         {links.map((item, idx) => (
                             <motion.a
@@ -50,7 +51,7 @@ export default function Footer() {
                                 viewport={{ once: true }}
                                 transition={{ delay: idx * 0.06 }}
                                 whileHover={{ y: -3, scale: 1.04 }}
-                                className="inline-flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm transition-colors hover:border-violet-400/50 hover:text-violet-300"
+                                className="inline-flex items-center gap-2 rounded-none border border-zinc-700 bg-[#0a0a0a] px-4 py-2 text-sm transition-colors hover:border-[#00FF41] hover:text-[#00FF41]"
                             >
                                 <item.icon size={16} />
                                 {item.label}
@@ -61,14 +62,14 @@ export default function Footer() {
                     <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
                         <a
                             href="tel:01736635727"
-                            className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-zinc-300 transition-colors hover:border-violet-400/40 hover:text-violet-300"
+                            className="inline-flex items-center gap-1 rounded-none border border-zinc-700 bg-[#0a0a0a] px-3 py-1.5 text-zinc-300 transition-colors hover:border-[#00FF41] hover:text-[#00FF41]"
                         >
                             <Phone size={12} />
                             01736635727
                         </a>
                         <a
                             href="mailto:mdkamrulislam.dev@gmail.com"
-                            className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-zinc-300 transition-colors hover:border-violet-400/40 hover:text-violet-300"
+                            className="inline-flex items-center gap-1 rounded-none border border-zinc-700 bg-[#0a0a0a] px-3 py-1.5 text-zinc-300 transition-colors hover:border-[#00FF41] hover:text-[#00FF41]"
                         >
                             <Mail size={12} />
                             mdkamrulislam.dev@gmail.com
@@ -77,7 +78,7 @@ export default function Footer() {
                             href="https://wa.me/8801736635727"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-zinc-300 transition-colors hover:border-violet-400/40 hover:text-violet-300"
+                            className="inline-flex items-center gap-1 rounded-none border border-zinc-700 bg-[#0a0a0a] px-3 py-1.5 text-zinc-300 transition-colors hover:border-[#00FF41] hover:text-[#00FF41]"
                         >
                             <MessageCircle size={12} />
                             WhatsApp
@@ -85,7 +86,7 @@ export default function Footer() {
                     </div>
 
                     <p className="text-center text-xs text-zinc-500">
-                        &copy; {currentYear} Kamrul Islam. All rights reserved.
+                        &copy; {currentYear} root_user (Kamrul Islam). EOF.
                     </p>
                 </div>
             </div>

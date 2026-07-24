@@ -49,6 +49,26 @@ export const projectData: Project[] = [
     },
     {
         id: 2,
+        name: "Kidraw",
+        image: "/fp.png", 
+        description:
+            "An interactive canvas drawing application for seamless digital art creation and collaboration.",
+        techStack: [
+            "Next.js",
+            "React",
+            "TypeScript",
+            "Canvas API",
+            "Tailwind"
+        ],
+        liveLink: "https://kidraw-canvas-app.vercel.app/",
+        githubLink: "https://github.com/mkamrul9/Kidraw-canvas-app",
+        challenges:
+            "Optimizing drawing performance for a smooth, lag-free canvas experience.",
+        futurePlans:
+            "Introduce multiplayer live drawing and more advanced brush tools.",
+    },
+    {
+        id: 3,
         name: "SkillBridge",
         image: "/sb.png",
         description:
@@ -76,13 +96,14 @@ export const projectData: Project[] = [
             "Add in-app video conferencing for mentoring sessions and a comprehensive certification generation module.",
     },
     {
-        id: 3,
+        id: 4,
         name: "KanbanSync",
         image: "/ks.png",
         description:
             "A real-time collaborative Kanban board built by a 2-person team, designed to streamline project management and task synchronization.",
         techStack: [
             "Next.js",
+            "React",
             "TypeScript",
             "Node.js",
             "Express.js",
@@ -98,4 +119,41 @@ export const projectData: Project[] = [
         futurePlans:
             "Develop a mobile-native version and integrate third-party calendar applications like Google Calendar.",
     },
+    {
+        id: 5,
+        name: "Streamshare CLI",
+        image: "/ks.png", 
+        description:
+            "A fast and efficient Command Line Interface for sharing streaming configurations and managing tools directly from the terminal.",
+        techStack: [
+            "Node.js",
+            "CLI",
+            "TypeScript"
+        ],
+        liveLink: "https://www.npmjs.com/package/streamshare-cli",
+        githubLink: "https://www.npmjs.com/package/streamshare-cli",
+        challenges:
+            "Handling standard input/output optimally in cross-platform terminal environments.",
+        futurePlans:
+            "Expand features to support more streaming services via plugins.",
+    },
+    {
+        id: 6,
+        name: "ScoopCast",
+        image: "/ks.png", 
+        description:
+            "A mobile application built with React Native and Expo for exploring and casting media content.",
+        techStack: [
+            "React Native",
+            "Expo",
+            "TypeScript",
+            "Mobile"
+        ],
+        liveLink: "https://expo.dev/accounts/mkamrul9/projects/EchoRoute/builds/7808b865-f81c-45d0-b84d-b48909eb1483",
+        githubLink: "https://github.com/mkamrul9/ScoopCast",
+        challenges:
+            "Managing mobile navigation states and achieving smooth animations across iOS and Android.",
+        futurePlans:
+            "Publish to the App Store and Google Play with enhanced native media controls.",
+    }
 ];

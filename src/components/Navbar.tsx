@@ -2,17 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Terminal } from "lucide-react";
 import { motion } from "framer-motion";
 
 const NAV_LINKS = [
-    { name: "Home", href: "#home" },
-    { name: "About", href: "#about" },
-    { name: "Skills", href: "#skills" },
-    { name: "Projects", href: "#projects" },
-    { name: "Experience", href: "#experience" },
-    { name: "Contact", href: "#contact" },
-    { name: "Blog", href: "#blog" },
+    { name: "home", href: "#home" },
+    { name: "about", href: "#about" },
+    { name: "skills", href: "#skills" },
+    { name: "projects", href: "#projects" },
+    { name: "experience", href: "#experience" },
+    { name: "contact", href: "#contact" },
 ];
 
 export default function Navbar() {
@@ -61,29 +60,29 @@ export default function Navbar() {
     }, []);
 
     return (
-        <nav className="fixed top-0 z-50 w-full border-b border-zinc-800/90 bg-zinc-950/80 shadow-sm backdrop-blur-md">
-            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(168,85,247,0.16),transparent_30%,transparent_70%,rgba(217,70,239,0.14))]" />
+        <nav className="fixed top-0 z-50 w-full border-b border-[#00FF41]/30 bg-[#050505]/90 shadow-sm backdrop-blur-md font-mono">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="flex h-16 items-center justify-between">
                     <motion.div
                         whileHover={{ scale: 1.04 }}
-                        className="relative shrink-0 rounded-full border border-violet-400/35 bg-transparent px-4 py-1 text-2xl font-bold text-violet-300"
+                        className="relative flex items-center gap-2 shrink-0 border border-[#00FF41]/50 bg-[#0a0a0a] px-3 py-1 text-xl font-bold text-[#00FF41]"
                     >
-                        KI.
+                        <Terminal size={18} />
+                        kamrul islam
                     </motion.div>
 
-                    <div className="hidden items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/90 p-1 md:flex">
+                    <div className="hidden items-center gap-1 border border-zinc-800 bg-zinc-900/90 p-1 md:flex">
                         {NAV_LINKS.map((link) => (
                             <motion.div key={link.name} whileHover={{ y: -1 }}>
                                 <Link
                                     href={link.href}
                                     onClick={() => setActive(link.href)}
-                                    className={`relative rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${active === link.href
-                                        ? "border-violet-400/55 bg-violet-400/12 text-violet-200"
-                                        : "border-transparent text-zinc-300 hover:border-violet-400/30 hover:text-violet-300"
+                                    className={`relative px-4 py-1.5 text-xs uppercase font-bold transition-colors ${active === link.href
+                                        ? "bg-[#00FF41] text-black"
+                                        : "text-zinc-400 hover:text-[#00FF41]"
                                         }`}
                                 >
-                                    {link.name}
+                                    ./{link.name}
                                 </Link>
                             </motion.div>
                         ))}
@@ -92,7 +91,7 @@ export default function Navbar() {
                     <div className="flex items-center md:hidden">
                         <button
                             onClick={() => setIsOpen(!isOpen)}
-                            className="text-zinc-300 hover:text-violet-300 focus:outline-none"
+                            className="text-[#00FF41] hover:text-white focus:outline-none"
                             aria-label="Toggle menu"
                         >
                             {isOpen ? <X size={28} /> : <Menu size={28} />}
@@ -105,7 +104,7 @@ export default function Navbar() {
                 <motion.div
                     initial={{ opacity: 0, y: -12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="border-b border-zinc-800 bg-zinc-950 pb-4 md:hidden"
+                    className="border-b border-[#00FF41]/30 bg-[#050505] pb-4 md:hidden font-mono"
                 >
                     <div className="flex flex-col items-center space-y-1 px-2 pt-2 pb-3 sm:px-3">
                         {NAV_LINKS.map((link) => (
@@ -116,12 +115,12 @@ export default function Navbar() {
                                     setActive(link.href);
                                     setIsOpen(false);
                                 }}
-                                className={`block rounded-md px-3 py-2 text-lg font-medium transition-colors ${active === link.href
-                                    ? "text-violet-300"
-                                    : "text-zinc-300 hover:text-violet-300"
+                                className={`block w-full text-center px-3 py-2 text-sm uppercase font-bold transition-colors ${active === link.href
+                                    ? "bg-[#00FF41] text-black"
+                                    : "text-zinc-400 hover:text-[#00FF41] hover:bg-zinc-900"
                                     }`}
                             >
-                                {link.name}
+                                ./{link.name}
                             </Link>
                         ))}
                     </div>

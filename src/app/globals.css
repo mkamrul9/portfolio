@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #121212;
-  --foreground: #e5e7eb;
+  --background: #050505;
+  --foreground: #00FF41;
 }
 
 @theme inline {
@@ -22,7 +22,13 @@ body {
 a:hover,
 button:hover,
 section:hover {
-  filter: drop-shadow(0 0 0.45rem rgba(217, 70, 239, 0.3));
+  filter: drop-shadow(0 0 0.45rem rgba(0, 255, 65, 0.4));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  * {
+    cursor: none !important;
+  }
 }
 
 body::before {
@@ -32,27 +38,24 @@ body::before {
   pointer-events: none;
   z-index: -1;
   background:
-    radial-gradient(circle at 15% 12%, rgba(192, 132, 252, 0.4), transparent 32%),
-    radial-gradient(circle at 88% 78%, rgba(232, 121, 249, 0.34), transparent 34%),
-    radial-gradient(circle at 56% 22%, rgba(167, 139, 250, 0.26), transparent 38%),
-    conic-gradient(from 200deg at 50% 50%, rgba(168, 85, 247, 0.18), transparent 30%, rgba(217, 70, 239, 0.18) 62%, transparent 100%),
-    linear-gradient(120deg, rgba(168, 85, 247, 0.18) 0%, transparent 34%, rgba(217, 70, 239, 0.18) 66%, transparent 100%),
-    repeating-linear-gradient(0deg, rgba(192, 132, 252, 0.1) 0px, rgba(192, 132, 252, 0.1) 1px, transparent 1px, transparent 22px),
-    repeating-linear-gradient(90deg, rgba(232, 121, 249, 0.08) 0px, rgba(232, 121, 249, 0.08) 1px, transparent 1px, transparent 22px);
-  animation: codeFlux 16s ease-in-out infinite, gridDrift 18s linear infinite;
+    repeating-linear-gradient(0deg, rgba(0, 255, 65, 0.05) 0px, rgba(0, 255, 65, 0.05) 1px, transparent 1px, transparent 24px),
+    repeating-linear-gradient(90deg, rgba(0, 255, 65, 0.05) 0px, rgba(0, 255, 65, 0.05) 1px, transparent 1px, transparent 24px),
+    radial-gradient(circle at 50% 50%, transparent 20%, rgba(5, 5, 5, 0.8) 90%);
+  animation: gridDrift 20s linear infinite;
 }
 
 body::after {
-  content: "0101 1010 0011 1100";
+  content: "root@kamrul:~$ _";
   position: fixed;
   right: 1.25rem;
   bottom: 1rem;
   z-index: -1;
   pointer-events: none;
-  letter-spacing: 0.2em;
-  font-size: 0.7rem;
-  color: rgba(216, 180, 254, 0.36);
-  animation: codeBlink 3.5s ease-in-out infinite;
+  letter-spacing: 0.1em;
+  font-weight: bold;
+  font-size: 0.85rem;
+  color: rgba(0, 255, 65, 0.6);
+  animation: codeBlink 1s step-end infinite;
 }
 
 main::before {
@@ -60,53 +63,16 @@ main::before {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: -1;
+  z-index: 50;
   background: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0) 0%,
-    rgba(196, 181, 253, 0.05) 38%,
-    rgba(0, 0, 0, 0) 52%,
-    rgba(232, 121, 249, 0.06) 76%,
+    rgba(0, 255, 65, 0.02) 50%,
     rgba(0, 0, 0, 0) 100%
   );
+  background-size: 100% 4px;
   mix-blend-mode: screen;
-  animation: scanPulse 6s linear infinite;
-}
-
-html::before {
-  content: "";
-  position: fixed;
-  top: 18%;
-  left: -20%;
-  width: 180px;
-  height: 2.5px;
   pointer-events: none;
-  z-index: 3;
-  background: linear-gradient(90deg, rgba(244, 208, 255, 0), rgba(244, 208, 255, 1), rgba(216, 180, 254, 0.8), rgba(192, 132, 252, 0));
-  box-shadow: 0 0 16px rgba(232, 121, 249, 0.6), 0 0 30px rgba(192, 132, 252, 0.35);
-  transform: rotate(-16deg);
-  animation: shootingStar 8s linear infinite;
-}
-
-html::after {
-  content: "";
-  position: fixed;
-  top: 18%;
-  left: -24%;
-  width: 260px;
-  height: 30px;
-  pointer-events: none;
-  z-index: 2;
-  background: linear-gradient(
-    90deg,
-    rgba(168, 85, 247, 0),
-    rgba(168, 85, 247, 0.2),
-    rgba(217, 70, 239, 0.35),
-    rgba(168, 85, 247, 0)
-  );
-  filter: blur(10px);
-  transform: rotate(-16deg);
-  animation: shootingTrail 8s linear infinite;
 }
 
 @keyframes codeFlux {

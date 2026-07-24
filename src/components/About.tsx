@@ -2,26 +2,22 @@
 
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
-import { BookOpen, Code, Coffee, Sprout } from "lucide-react";
+import { BookOpen, Code, Terminal, Award } from "lucide-react";
 
 export default function About() {
     return (
-        <section id="about" className="relative overflow-hidden bg-zinc-900 py-24">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(168,85,247,0.16),transparent_45%)]" />
+        <section id="about" className="relative overflow-hidden py-24">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    className="mb-10 text-center"
+                    className="mb-10 text-center md:text-left"
                 >
-                    <h2 className="text-2xl font-extrabold text-zinc-100 sm:text-3xl">
-                        About{" "}
-                        <span className="bg-linear-to-r from-violet-300 to-fuchsia-400 bg-clip-text text-transparent">
-                            Me
-                        </span>
+                    <h2 className="text-2xl font-extrabold text-zinc-100 sm:text-3xl uppercase tracking-widest">
+                        <span className="text-[#00FF41]">&gt;</span> ./about_me
+                        <span className="animate-pulse text-[#00FF41]">_</span>
                     </h2>
-                    <div className="mx-auto mt-2 h-1 w-24 rounded-full bg-violet-400"></div>
                 </motion.div>
 
                 <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
@@ -29,27 +25,16 @@ export default function About() {
                         initial={{ opacity: 0, x: -30 }}
                         whileInView={{ opacity: 1, x: 0 }}
                         viewport={{ once: true }}
-                        className="space-y-4 text-base leading-relaxed text-zinc-300"
+                        className="space-y-4 text-sm leading-relaxed text-zinc-300 font-mono"
                     >
                         <p>
-                            I am an ECE student at <strong>RUET</strong> focused on
-                            full-stack engineering, system design, and building practical
-                            products with clean architecture.
+                            <span className="text-[#00FF41]">$</span> I am a Software Engineer and ECE graduate from <strong>RUET</strong> (BSc in Electrical &amp; Computer Engineering), focused on full-stack engineering, system design, and building practical products with clean architecture.
                         </p>
                         <p>
-                            Currently pursuing my <strong>BSc in Electrical &amp; Computer
-                                Engineering</strong> (8th Semester), with strong academic
-                            grounding in software fundamentals and systems.
+                            <span className="text-[#00FF41]">$</span> I enjoy building scalable backends and polished frontend experiences, while keeping performance, clarity, and maintainability in mind.
                         </p>
                         <p>
-                            I enjoy building scalable backends and polished frontend
-                            experiences, while keeping performance, clarity, and
-                            maintainability in mind.
-                        </p>
-                        <p>
-                            Strong problem-solving mindset with <strong>100+ solved
-                                LeetCode problems</strong> and consistent algorithmic
-                            practice.
+                            <span className="text-[#00FF41]">$</span> Strong problem-solving mindset with <strong>100+ solved LeetCode problems</strong> and consistent algorithmic practice.
                         </p>
                     </motion.div>
 
@@ -60,22 +45,31 @@ export default function About() {
                         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
                     >
                         <InfoCard
-                            icon={<BookOpen className="text-violet-400" size={24} />}
+                            icon={<BookOpen className="text-[#00FF41]" size={24} />}
                             title="Education"
-                            desc="RUET ECE, 8th Semester"
+                            desc="BSc ECE, RUET (Completed)"
                         />
                         <InfoCard
-                            icon={<Sprout className="text-violet-400" size={24} />}
-                            title="Hobbies"
-                            desc="Plant care & Football"
+                            icon={<Award className="text-[#00FF41]" size={24} />}
+                            title="Certifications"
+                            desc={
+                                <>
+                                    <a href="https://drive.google.com/file/d/1lW_RHcVwzW8dZQ7inIth0DfBycyZqHad/view?usp=sharing" target="_blank" rel="noopener noreferrer" className="hover:text-[#00FF41] hover:underline block mb-1">
+                                        [Pro5.AI]
+                                    </a>
+                                    <a href="https://drive.google.com/file/d/1dCMdBTrL6bCpGs8TOziKoMqOw1Avb_gi/view?usp=sharing" target="_blank" rel="noopener noreferrer" className="hover:text-[#00FF41] hover:underline block">
+                                        [Programming Hero]
+                                    </a>
+                                </>
+                            }
                         />
                         <InfoCard
-                            icon={<Coffee className="text-violet-400" size={24} />}
+                            icon={<Terminal className="text-[#00FF41]" size={24} />}
                             title="Interests"
-                            desc="Open Source & System Design"
+                            desc={<>System Design<br />Open Source</>}
                         />
                         <InfoCard
-                            icon={<Code className="text-violet-400" size={24} />}
+                            icon={<Code className="text-[#00FF41]" size={24} />}
                             title="Problem Solving"
                             desc="100+ LeetCode Problems"
                         />
@@ -93,18 +87,18 @@ function InfoCard({
 }: {
     icon: ReactNode;
     title: string;
-    desc: string;
+    desc: ReactNode;
 }) {
     return (
         <motion.div
-            whileHover={{ y: -6 }}
-            className="group rounded-2xl border border-violet-400/20 bg-zinc-950 p-4 transition-all hover:border-violet-400/45 hover:shadow-lg hover:shadow-violet-400/10"
+            whileHover={{ y: -4, scale: 1.02 }}
+            className="group border border-[#00FF41]/20 bg-[#0a0a0a] p-4 transition-all hover:border-[#00FF41] hover:shadow-[0_0_15px_rgba(0,255,65,0.15)]"
         >
-            <div className="origin-left mb-4 transition-transform duration-300 group-hover:scale-110">
+            <div className="mb-4 transition-transform duration-300 group-hover:scale-110">
                 {icon}
             </div>
             <h3 className="mb-1 text-base font-bold text-zinc-100">{title}</h3>
-            <p className="text-sm text-zinc-400">{desc}</p>
+            <p className="text-xs text-zinc-400 font-mono">{desc}</p>
         </motion.div>
     );
 }

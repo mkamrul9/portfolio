@@ -2,29 +2,32 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { FileText, MoveRight } from "lucide-react";
+import { TerminalSquare, MoveRight } from "lucide-react";
 import { blogPosts } from "@/data/blogPosts";
 
 export default function BlogComingSoon() {
     return (
-        <section id="blog" className="relative overflow-hidden bg-zinc-900 py-20">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(192,132,252,0.24),transparent_42%)]" />
+        <section id="blog" className="relative overflow-hidden bg-[#050505] py-20 border-t border-[#00FF41]/20">
             <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <motion.div
                     initial={{ opacity: 0, y: 14 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    className="mb-8 rounded-3xl border border-violet-400/25 bg-zinc-950/90 p-8 text-center shadow-xl shadow-violet-500/10"
+                    className="mb-8 rounded-none border border-[#00FF41]/30 bg-[#0a0a0a] p-8 text-center shadow-xl relative"
                 >
-                    <div className="mx-auto mb-4 inline-flex rounded-full border border-violet-400/35 bg-violet-400/10 p-3 text-violet-200">
-                        <FileText size={20} />
+                    <div className="absolute top-0 left-0 right-0 bg-[#00FF41]/10 px-4 py-1 text-xs text-[#00FF41] font-mono border-b border-[#00FF41]/20 text-left flex justify-between">
+                        <span>sys_logs.exe</span>
+                        <span>[Executing]</span>
                     </div>
-                    <h2 className="text-2xl font-extrabold text-zinc-100 sm:text-3xl">
-                        Latest <span className="text-violet-300">Blog Posts</span>
+                    
+                    <div className="mx-auto mt-6 mb-4 inline-flex border border-[#00FF41]/30 bg-[#00FF41]/10 p-3 text-[#00FF41]">
+                        <TerminalSquare size={20} />
+                    </div>
+                    <h2 className="text-2xl font-extrabold text-zinc-100 sm:text-3xl font-mono uppercase tracking-wide">
+                        Latest <span className="text-[#00FF41]">System Logs</span>
                     </h2>
-                    <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
-                        Engineering notes on system design, realtime collaboration, and
-                        practical full stack development.
+                    <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 font-mono">
+                        // Engineering notes on system design, realtime collaboration, and practical full stack development.
                     </p>
                 </motion.div>
 
@@ -35,30 +38,30 @@ export default function BlogComingSoon() {
                             initial={{ opacity: 0, y: 18 }}
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true }}
-                            className="rounded-2xl border border-violet-400/20 bg-zinc-950/90 p-5"
+                            className="rounded-none border border-zinc-800 bg-[#0a0a0a] p-5 transition-colors hover:border-[#00FF41]/50 group"
                         >
-                            <div className="text-xs text-zinc-500">
-                                {post.publishedAt} - {post.readTime}
+                            <div className="text-xs font-mono text-[#00FF41]/70">
+                                [{post.publishedAt}] - {post.readTime}
                             </div>
-                            <h3 className="mt-2 text-lg font-bold text-zinc-100">{post.title}</h3>
-                            <p className="mt-2 text-sm text-zinc-400">{post.summary}</p>
+                            <h3 className="mt-2 text-lg font-bold text-zinc-100 font-mono group-hover:text-[#00FF41] transition-colors">{post.title}</h3>
+                            <p className="mt-2 text-sm text-zinc-400 font-mono">{post.summary}</p>
                             <Link
                                 href={`/blog/${post.slug}`}
-                                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-violet-300 hover:text-violet-200"
+                                className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#00FF41] font-mono hover:underline"
                             >
-                                Read Article
-                                <MoveRight size={14} />
+                                ./read_log
+                                <MoveRight size={14} className="group-hover:translate-x-1 transition-transform" />
                             </Link>
                         </motion.article>
                     ))}
                 </div>
 
-                <div className="mt-6 text-center">
+                <div className="mt-8 text-center">
                     <Link
                         href="/blog"
-                        className="inline-flex rounded-full border border-violet-400/35 bg-violet-400/10 px-4 py-2 text-sm font-semibold text-violet-200 transition-colors hover:bg-violet-400/20"
+                        className="inline-flex rounded-none border border-[#00FF41] bg-[#00FF41]/10 px-6 py-2.5 text-sm font-bold font-mono text-[#00FF41] transition-all hover:bg-[#00FF41] hover:text-black uppercase"
                     >
-                        View All Posts
+                        cat ./all_logs.txt
                     </Link>
                 </div>
             </div>

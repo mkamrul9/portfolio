@@ -28,7 +28,7 @@ export default function CustomCursor() {
 
             const target = event.target as HTMLElement | null;
             const interactive =
-                !!target?.closest("a, button, input, textarea, select, [role='button']");
+                !!target?.closest("a, button, input, textarea, select, [role='button'], [data-interactive='true']");
             setIsInteractive(interactive);
         };
 
@@ -44,44 +44,21 @@ export default function CustomCursor() {
     }, []);
 
     return (
-        <>
-            <motion.div
-                aria-hidden="true"
-                animate={{
-                    x: position.x,
-                    y: position.y,
-                    opacity: isVisible ? 1 : 0,
-                    width: isInteractive ? 34 : 22,
-                    height: isInteractive ? 34 : 22,
-                    borderRadius: isInteractive ? "26%" : "999px",
-                    rotate: isInteractive ? 45 : 0,
-                    borderColor: isInteractive
-                        ? "rgba(244, 208, 255, 0.95)"
-                        : "rgba(216, 180, 254, 0.9)",
-                    backgroundColor: isInteractive
-                        ? "rgba(232, 121, 249, 0.18)"
-                        : "rgba(192, 132, 252, 0.08)",
-                    boxShadow: isInteractive
-                        ? "0 0 28px rgba(232, 121, 249, 0.65)"
-                        : "0 0 22px rgba(192, 132, 252, 0.5)",
-                }}
-                transition={{ type: "spring", stiffness: 420, damping: 28, mass: 0.2 }}
-                className="pointer-events-none fixed top-0 left-0 z-120 -translate-x-1/2 -translate-y-1/2 border"
-            />
-            <motion.div
-                aria-hidden="true"
-                animate={{
-                    x: position.x,
-                    y: position.y,
-                    opacity: isVisible ? 1 : 0,
-                    scale: isInteractive ? 1.2 : 1,
-                    backgroundColor: isInteractive
-                        ? "rgba(244, 208, 255, 1)"
-                        : "rgba(216, 180, 254, 0.95)",
-                }}
-                transition={{ type: "spring", stiffness: 520, damping: 30, mass: 0.15 }}
-                className="pointer-events-none fixed top-0 left-0 z-120 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            />
-        </>
+        <motion.div
+            aria-hidden="true"
+            animate={{
+                x: position.x,
+                y: position.y,
+                opacity: isVisible ? 1 : 0,
+                width: isInteractive ? 28 : 12,
+                height: isInteractive ? 28 : 20,
+                backgroundColor: isInteractive
+                    ? "rgba(0, 255, 65, 1)"
+                    : "rgba(0, 255, 65, 1)",
+            }}
+            transition={{ type: "tween", duration: 0 }}
+            className="pointer-events-none fixed top-0 left-0 z-[120] rounded-none mix-blend-difference"
+            style={{ pointerEvents: "none" }}
+        />
     );
 }
