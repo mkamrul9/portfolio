@@ -1,45 +1,79 @@
-/* global describe, it, expect, beforeEach */
-
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import Navbar from "@/components/Navbar";
 
-const sectionIds = ["home", "about", "skills", "projects", "experience", "contact", "blog"];
+jest.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
-describe("navbar active link sync", () => {
-    beforeEach(() => {
-        document.body.innerHTML = "";
-
-        sectionIds.forEach((id, index) => {
-            const section = document.createElement("section");
-            section.id = id;
-            Object.defineProperty(section, "offsetTop", {
-                value: index * 800,
-                configurable: true,
-            });
-            document.body.appendChild(section);
-        });
-
-        Object.defineProperty(window, "scrollY", {
-            value: 0,
-            writable: true,
-            configurable: true,
-        });
+const sectionIds = [
+  "home",
+  "projects",
+  "about",
+  "skills",
+  "experience",
+  "blog",
+  "contact",
+];
+describe("navigation", () => {
+  beforeEach(() => {
+    Object.defineProperty(window, "scrollY", {
+      value: 0,
+      writable: true,
+      configurable: true,
     });
-
-    it("updates active nav item while scrolling", async () => {
-        render(<Navbar />);
-
-        Object.defineProperty(window, "scrollY", {
-            value: 2500,
-            writable: true,
-            configurable: true,
-        });
-        await act(async () => {
-            window.dispatchEvent(new Event("scroll"));
-        });
-
-        await waitFor(() => {
-            expect(screen.getByText("Projects").className).toContain("bg-violet-400/12");
-        });
+    sectionIds.forEach((id, index) => {
+      const section = document.createElement("section");
+      section.id = id;
+      section.getBoundingClientRect = () =>
+        ({ top: index * 800 - window.scrollY }) as DOMRect;
+      document.body.appendChild(section);
     });
+  });
+  afterEach(() =>
+    document.querySelectorAll("section").forEach((section) => section.remove()),
+  );
+
+  it("marks the current section accessibly as the page scrolls", () => {
+    render(<Navbar />);
+    expect(
+      screen.getByRole("link", { name: "Projects", exact: true }),
+    ).not.toHaveAttribute("aria-current");
+    act(() => {
+      window.scrollY = 950;
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(
+      screen.getByRole("link", { name: "Projects", exact: true }),
+    ).toHaveAttribute("aria-current", "location");
+    act(() => {
+      window.scrollY = 3300;
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(
+      screen.getByRole("link", { name: "Experience", exact: true }),
+    ).toHaveAttribute("aria-current", "location");
+    expect(
+      screen.getByRole("link", { name: "Projects", exact: true }),
+    ).not.toHaveAttribute("aria-current");
+  });
+
+  it("opens the mobile menu and dismisses it with Escape", async () => {
+    const user = userEvent.setup();
+    render(<Navbar />);
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("button", { name: "Close menu" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(
+      screen.getByRole("link", { name: "Contact", exact: true }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Contact", exact: true }),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -1,38 +1,42 @@
-# Personal Portfolio
+# Kamrul Islam — Portfolio
 
-A modern, responsive personal portfolio built with Next.js, TypeScript, Tailwind CSS, and Framer Motion.
+A responsive portfolio built with Next.js 16, React 19, TypeScript, and Tailwind CSS v4.
 
-## Live Link
+## Run locally
 
-- Add your deployed link here: https://portfolio-tau-ten-7qs60ajfcs.vercel.app/
+```sh
+npm install
+npm run dev
+```
 
-## Core Features
+The homepage, six project detail pages, blog index, and two MDX posts share one visual system. The homepage is server-rendered; navigation, theme selection, and email-copy feedback are small client components. Bricolage Grotesque and DM Sans are bundled locally with their SIL Open Font Licenses.
 
-- Fully responsive single-page portfolio layout
-- Auto-highlight navbar based on scroll position
-- Hero section with professional photo, designation, resume button, and social links
-- About section with programming journey, interests, hobbies, and education details
-- Categorized technical skills section
-- Experience section with verified OWASP contribution links
-- Projects section with 3 project cards and dedicated details pages
-- Contact form with success feedback
-- Footer with email, phone, WhatsApp, and social links
-- Animated custom cursor and vibrant cyber-tech themed background
+The theme follows the system preference until a visitor chooses light or dark. That choice is saved locally and applied before the next page paints. Both modes support the same content and controls.
 
-## Tech Stack
+## Verify
 
-- Next.js 16 (App Router)
-- React 19
-- TypeScript
-- Tailwind CSS v4
-- Framer Motion
-- Lucide React
-- React Icons
+```sh
+npm test -- --runInBand
+npm run build
+```
 
-## Project Structure
+On environments where Turbopack cannot spawn workers, use `npm run dev -- --webpack` or `npm run build -- --webpack`.
 
-- src/app/page.tsx: Home page composition
-- src/app/projects/[id]/page.tsx: Dedicated project details pages
-- src/components: Portfolio sections and UI components
-- src/data/projects.ts: Centralized project content data
-- src/app/globals.css: Global styling, cursor, and background effects
+## Content and images
+
+- `src/data/projects.ts`: descriptions, engineering context, project links, and image provenance.
+- `src/components/ProjectVisual.tsx`: distinct product compositions combining real captures, explanatory graphics, and the source-based native app preview.
+- `src/components/LessonsLearned.tsx`: six project-specific engineering lessons.
+- `src/lib/theme.ts` and `src/components/ThemeToggle.tsx`: theme initialization and persistent controls.
+- `src/app/globals.css`: shared design and responsive layouts.
+- `public/projects/`: real project captures.
+
+Funding Panda, SkillBridge, and KanbanSync use screenshots from their public demo accounts. Kidraw uses its live product presentation; its workspace requires OAuth and does not offer a public demo login. StreamShare uses the actual interface from its published npm package, run locally for capture. ScoopCast uses a clearly labeled interface preview based on its original Studio source and theme, rather than presenting a reconstruction as a device screenshot.
+
+The five web-project compositions include three dark captures (Funding Panda, Kidraw, KanbanSync) and two light captures (SkillBridge, StreamShare). Each composition illustrates the product's purpose. CSS framing and cropping preserve the source UI. Refresh captures with new filenames to avoid stale optimized-image caches.
+
+## Contact
+
+Contact actions use direct email and an email-copy control, with LinkedIn available in the footer. Phone and WhatsApp links are omitted. The copy action confirms success or gives an accessible fallback when clipboard access is unavailable. There is no unconfigured form backend.
+
+The previous deployed portfolio is at https://portfolio-tau-ten-7qs60ajfcs.vercel.app/ . Local changes need deployment through the existing Vercel workflow.

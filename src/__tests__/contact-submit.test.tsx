@@ -1,35 +1,41 @@
-/* global describe, it, expect, jest, beforeEach, afterEach */
-
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Contact from "@/components/Contact";
 
-describe("contact submit flow", () => {
-    beforeEach(() => {
-        jest.useFakeTimers();
-    });
+describe("contact actions", () => {
+  it("provides a direct email link and confirms a successful copy", async () => {
+    const user = userEvent.setup();
+    const writeText = jest
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue();
+    render(<Contact />);
+    expect(
+      screen.getByRole("link", { name: "mdkamrulislam.dev@gmail.com" }),
+    ).toHaveAttribute("href", "mailto:mdkamrulislam.dev@gmail.com");
+    await user.click(
+      screen.getByRole("button", { name: "Copy email address" }),
+    );
+    expect(writeText).toHaveBeenCalledWith("mdkamrulislam.dev@gmail.com");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Email address copied.",
+    );
+  });
 
-    afterEach(() => {
-        jest.clearAllTimers();
-        jest.useRealTimers();
-    });
-
-    it("shows success feedback after submit", async () => {
-        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-        render(<Contact />);
-
-        await user.type(screen.getByLabelText(/your name/i), "Kamrul Islam");
-        await user.type(screen.getByLabelText(/your email/i), "kamrul@example.com");
-        await user.type(screen.getByLabelText(/message/i), "Testing contact flow");
-
-        await user.click(screen.getByRole("button", { name: /send message/i }));
-
-        expect(screen.getByRole("button", { name: /sending/i })).toBeInTheDocument();
-
-        await act(async () => {
-            jest.advanceTimersByTime(1000);
-        });
-
-        expect(screen.getByText(/we got you! thanks for reaching out./i)).toBeInTheDocument();
-    });
+  it("keeps the email link available when clipboard access fails", async () => {
+    const user = userEvent.setup();
+    jest
+      .spyOn(navigator.clipboard, "writeText")
+      .mockRejectedValue(new Error("Permission denied"));
+    render(<Contact />);
+    await user.click(
+      screen.getByRole("button", { name: "Copy email address" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Copy unavailable");
+    expect(
+      screen.queryByRole("button", { name: "Email copied" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "mdkamrulislam.dev@gmail.com" }),
+    ).toHaveAttribute("href", "mailto:mdkamrulislam.dev@gmail.com");
+  });
 });
