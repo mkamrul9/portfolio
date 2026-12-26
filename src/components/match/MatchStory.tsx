@@ -135,10 +135,10 @@ export default function MatchStory() {
       ))}
 
       <Chapter length={2.1}>
-        <p className="when">Since August 2026</p>
+        <p className="when">Joined August 2026</p>
         <h2>The long ball to Hong Kong</h2>
         <p>
-          Junior Software Engineer at Sugarclass, an education technology
+          I was a Junior Software Engineer at Sugarclass, an education technology
           company on the far side of the pitch.
         </p>
       </Chapter>
