@@ -9,7 +9,9 @@ npm install
 npm run dev
 ```
 
-The homepage, six project detail pages, blog index, and two MDX posts share one visual system. The homepage is server-rendered; navigation, theme selection, and email-copy feedback are small client components. Bricolage Grotesque and DM Sans are bundled locally with their SIL Open Font Licenses.
+The homepage tells the career story as one football move. Scrolling plays the match (rendered with three.js), and the visitor takes the final penalty. With reduced motion it shows one still per chapter; without WebGL the words sit on a plain pitch. The theme switch turns a day game into a night game.
+
+The homepage, six project detail pages, blog index, and two MDX posts share one visual system. The homepage is server-rendered; navigation, theme selection, and email-copy feedback are small client components. Archivo and DM Sans are bundled locally with their SIL Open Font Licenses.
 
 The theme follows the system preference until a visitor chooses light or dark. That choice is saved locally and applied before the next page paints. Both modes support the same content and controls.
 
@@ -26,7 +28,10 @@ On environments where Turbopack cannot spawn workers, use `npm run dev -- --webp
 
 - `src/data/projects.ts`: descriptions, engineering context, project links, and image provenance.
 - `src/components/ProjectVisual.tsx`: distinct product compositions combining real captures, explanatory graphics, and the source-based native app preview.
-- `src/components/LessonsLearned.tsx`: six project-specific engineering lessons.
+- `src/data/experience.ts`: roles and dates.
+- `src/components/match/MatchStory.tsx`: the words of each chapter.
+- `src/components/match/choreography.ts`: player, ball, and camera paths as pure functions of scroll.
+- `src/components/match/stage.ts`, `player.ts`, `stadium.ts`: the 3D scene.
 - `src/lib/theme.ts` and `src/components/ThemeToggle.tsx`: theme initialization and persistent controls.
 - `src/app/globals.css`: shared design and responsive layouts.
 - `public/projects/`: real project captures.

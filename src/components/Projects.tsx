@@ -8,12 +8,11 @@ export default function Projects() {
     <section id="projects" className="section wrap">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">01 / THE WORK</p>
-          <h2>
-            Selected builds<span className="accent-period">.</span>
-          </h2>
+          <h2>The highlights</h2>
         </div>
-        <span className="section-aside">WEB / TOOLS / MOBILE — 2026</span>
+        <p className="section-intro">
+          All six projects, without the football.
+        </p>
       </div>
       <div className="project-grid">
         {projectData.map((project, index) => (

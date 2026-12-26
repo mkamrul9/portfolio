@@ -1,45 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
-const experiences = [
-  {
-    company: "Sugarclass",
-    role: "Junior Software Engineer",
-    type: "Hong Kong · EdTech",
-    period: "Aug 2026 — Present",
-    description:
-      "Software engineering at a Hong Kong–based education technology company.",
-  },
-  {
-    company: "OWASP Foundation",
-    role: "Open Source Contributor",
-    type: "BLT / BLT Next",
-    period: "Feb 2026 — Present",
-    description:
-      "Public contributions to the Bug Logging Tool ecosystem, working with maintainers on fixes and functionality.",
-    links: [
-      {
-        label: "BLT #6094",
-        href: "https://github.com/OWASP-BLT/BLT/pull/6094",
-      },
-      {
-        label: "BLT Next #117",
-        href: "https://github.com/OWASP-BLT/BLT-Next/pull/117",
-      },
-      {
-        label: "BLT Next #115",
-        href: "https://github.com/OWASP-BLT/BLT-Next/pull/115",
-      },
-    ],
-  },
-];
+import { experiences } from "@/data/experience";
+import Skills from "./Skills";
 export default function Experience() {
   return (
     <section id="experience" className="section wrap experience-section">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">04 / EXPERIENCE</p>
-          <h2>
-            Where I contribute<span className="accent-period">.</span>
-          </h2>
+          <h2>Clubs so far</h2>
         </div>
       </div>
       <div className="experience-list">
@@ -71,6 +38,24 @@ export default function Experience() {
             </div>
           </article>
         ))}
+      </div>
+      <Skills />
+      <div className="certification-links">
+        <span>Credentials</span>
+        <a
+          href="https://drive.google.com/file/d/1lW_RHcVwzW8dZQ7inIth0DfBycyZqHad/view?usp=sharing"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Pro5.AI <ArrowUpRight size={14} />
+        </a>
+        <a
+          href="https://drive.google.com/file/d/1dCMdBTrL6bCpGs8TOziKoMqOw1Avb_gi/view?usp=sharing"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Programming Hero <ArrowUpRight size={14} />
+        </a>
       </div>
     </section>
   );

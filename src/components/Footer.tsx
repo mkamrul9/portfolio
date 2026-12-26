@@ -4,6 +4,7 @@ export default function Footer() {
     <footer className="site-footer wrap">
       <span>© {new Date().getFullYear()} Kamrul Islam</span>
       <div>
+        <a href="mailto:mdkamrulislam.dev@gmail.com">Email</a>
         <a
           href="https://github.com/mkamrul9"
           target="_blank"
@@ -19,7 +20,7 @@ export default function Footer() {
           LinkedIn <ArrowUpRight size={12} />
         </a>
         <a href="/#home">
-          Back to top <ArrowUp size={13} />
+          Replay the match <ArrowUp size={13} />
         </a>
       </div>
     </footer>

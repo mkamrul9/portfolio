@@ -15,13 +15,7 @@ export default function Contact() {
     }
   };
   return (
-    <section id="contact" className="contact-section">
-      <div className="wrap contact-inner">
-        <div>
-          <p className="eyebrow">06 / GET IN TOUCH</p>
-          <h2>Got a good problem?</h2>
-        </div>
-        <div>
+    <div className="contact-block">
           <div className="contact-actions">
             <a href={`mailto:${email}`} className="contact-email">
               {email}
@@ -49,8 +43,6 @@ export default function Contact() {
                 ? "Copy unavailable. Select the address or use the email link."
                 : ""}
           </p>
-        </div>
-      </div>
-    </section>
+    </div>
   );
 }

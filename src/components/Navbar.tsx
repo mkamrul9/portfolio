@@ -18,25 +18,22 @@ export default function Navbar() {
   useEffect(() => {
     const sections = [
       "home",
-      "projects",
-      "learning",
       "about",
-      "skills",
+      "contact",
+      "projects",
       "experience",
       "blog",
-      "contact",
     ];
     const update = () => {
+      // The current section is the last one to have passed under the header.
       let current = "#home";
+      let nearest = -Infinity;
       for (const id of sections) {
-        const section = document.getElementById(id);
-        if (section && section.getBoundingClientRect().top <= 160)
-          current =
-            id === "skills"
-              ? "#about"
-              : id === "learning"
-                ? "#projects"
-                : `#${id}`;
+        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        if (top !== undefined && top <= 160 && top > nearest) {
+          nearest = top;
+          current = `#${id}`;
+        }
       }
       setActive(current);
     };

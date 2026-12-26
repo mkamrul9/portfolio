@@ -35,24 +35,24 @@ describe("navigation", () => {
   it("marks the current section accessibly as the page scrolls", () => {
     render(<Navbar />);
     expect(
-      screen.getByRole("link", { name: "Projects", exact: true }),
+      screen.getByRole("link", { name: "Projects" }),
     ).not.toHaveAttribute("aria-current");
     act(() => {
       window.scrollY = 950;
       window.dispatchEvent(new Event("scroll"));
     });
     expect(
-      screen.getByRole("link", { name: "Projects", exact: true }),
+      screen.getByRole("link", { name: "Projects" }),
     ).toHaveAttribute("aria-current", "location");
     act(() => {
       window.scrollY = 3300;
       window.dispatchEvent(new Event("scroll"));
     });
     expect(
-      screen.getByRole("link", { name: "Experience", exact: true }),
+      screen.getByRole("link", { name: "Experience" }),
     ).toHaveAttribute("aria-current", "location");
     expect(
-      screen.getByRole("link", { name: "Projects", exact: true }),
+      screen.getByRole("link", { name: "Projects" }),
     ).not.toHaveAttribute("aria-current");
   });
 
@@ -65,7 +65,7 @@ describe("navigation", () => {
       "true",
     );
     expect(
-      screen.getByRole("link", { name: "Contact", exact: true }),
+      screen.getByRole("link", { name: "Contact" }),
     ).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
@@ -73,7 +73,7 @@ describe("navigation", () => {
       "false",
     );
     expect(
-      screen.queryByRole("link", { name: "Contact", exact: true }),
+      screen.queryByRole("link", { name: "Contact" }),
     ).not.toBeInTheDocument();
   });
 });

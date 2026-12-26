@@ -4,10 +4,11 @@ import "./globals.css";
 import { themeScript } from "@/lib/theme";
 
 const display = localFont({
-  src: "./fonts/bricolage.woff2",
+  src: "./fonts/archivo.woff2",
   variable: "--font-display",
   display: "swap",
-  weight: "400 800",
+  weight: "100 900",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
 });
 const body = localFont({
   src: "./fonts/dm-sans.woff2",
@@ -21,11 +22,11 @@ export const metadata: Metadata = {
     template: "%s | Kamrul Islam",
   },
   description:
-    "Kamrul Islam, Junior Software Engineer at Sugarclass and RUET ECE graduate. Full-stack products, developer tools, and lessons from building.",
+    "Kamrul Islam, software engineer, RUET ECE graduate and intern at Hoplon InfoSec. A career told as one football move, from kick-off to goal.",
   openGraph: {
     title: "Kamrul Islam — Software Engineer",
     description:
-      "Full-stack products, developer tools, and a habit of asking why. Explore Kamrul Islam’s work and engineering notes.",
+      "A career told as one football move, from kick-off to goal. Scroll to play it, then take the shot yourself.",
     type: "website",
     locale: "en_US",
   },
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
     card: "summary",
     title: "Kamrul Islam — Software Engineer",
     description:
-      "Full-stack engineering, real projects, and lessons from building.",
+      "A career told as one football move, from kick-off to goal.",
   },
 };
 export default function RootLayout({

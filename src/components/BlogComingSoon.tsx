@@ -6,10 +6,7 @@ export default function BlogComingSoon() {
     <section id="blog" className="section wrap notes-section">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">05 / THE BLOG</p>
-          <h2>
-            Working notes<span className="accent-period">.</span>
-          </h2>
+          <h2>Post-match notes</h2>
         </div>
         <Link href="/blog" className="text-link">
           All posts <ArrowUpRight size={16} />

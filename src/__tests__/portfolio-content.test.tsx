@@ -6,6 +6,10 @@ import { projectData } from "@/data/projects";
 it("shows the requested experience and omits the removed roles", () => {
   render(<Experience />);
   expect(
+    screen.getByRole("heading", { name: "Hoplon InfoSec" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Dec 2026 — Present")).toBeInTheDocument();
+  expect(
     screen.getByRole("heading", { name: "Sugarclass" }),
   ).toBeInTheDocument();
   expect(screen.getByText("Junior Software Engineer")).toBeInTheDocument();
