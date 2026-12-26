@@ -82,6 +82,8 @@ function pitch(group: THREE.Group) {
   flat(mergeGeometries(lines)!, new THREE.MeshLambertMaterial({ color: CHALK }), 0.012);
 }
 
+/** Pitch lettering that only shows during its own part of the story. */
+export type Paint = { mesh: THREE.Mesh; from: number; to: number };
 /** Words painted on the grass, readable from a camera at `azimuth`. */
 function pitchPaint(
   group: THREE.Group,
@@ -91,7 +93,9 @@ function pitchPaint(
   z: number,
   width: number,
   azimuth: number,
-) {
+  from: number,
+  to: number,
+): Paint {
   const map = canvasTexture(1024, 256, (g) => {
     g.fillStyle = "#f6f4ec";
     g.textAlign = "center";
@@ -109,6 +113,7 @@ function pitchPaint(
   mesh.rotation.y = Math.PI / 2 - (azimuth * Math.PI) / 180;
   mesh.receiveShadow = true;
   group.add(mesh);
+  return { mesh, from, to };
 }
 
 export type Goal = { net: THREE.Mesh };
@@ -373,13 +378,15 @@ export function buildStadium(font: string, spacing: number) {
   const crowd = stands(group, spacing);
   const lights = floodlights(group);
   cones(group);
-  pitchPaint(group, font, "2022", -33.5, -19.6, 7, 70);
-  pitchPaint(group, font, "#6094", -12, -6.9, 4.4, 104);
-  pitchPaint(group, font, "#117", -3, -7.9, 4.4, 104);
-  pitchPaint(group, font, "#115", -3.4, -24.6, 4.4, 110);
-  pitchPaint(group, font, "Hong Kong", 32, -15.6, 9, 100);
-  pitchPaint(group, font, "1 Dec", 20.6, 0.6, 5, 158);
-  return { group, crowd, lights, net: target.net };
+  const paint = [
+    pitchPaint(group, font, "2022", -33.5, -19.6, 7, 70, 0.85, 2.1),
+    pitchPaint(group, font, "#6094", -12, -6.9, 4.4, 104, 2.02, 3),
+    pitchPaint(group, font, "#117", 3, -6.9, 4.4, 104, 2.26, 3),
+    pitchPaint(group, font, "#115", -3.4, -24.6, 4.4, 110, 2.46, 3),
+    pitchPaint(group, font, "Hong Kong", 32, -15.6, 9, 100, 9.15, 10.05),
+    pitchPaint(group, font, "1 Dec", 20.6, -6.4, 5, 112, 10, 10.9),
+  ];
+  return { group, crowd, lights, paint, net: target.net };
 }
 
 /** Classic 32-panel ball, drawn as a Voronoi of the panel centres. */

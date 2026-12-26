@@ -239,7 +239,9 @@ const geo = {
   head: new THREE.SphereGeometry(0.15, 18, 14),
   hair: new THREE.SphereGeometry(0.163, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.46),
   quiff: new THREE.SphereGeometry(0.1, 12, 8),
-  beard: new THREE.SphereGeometry(0.146, 16, 8, 0, Math.PI, Math.PI * 0.56, Math.PI * 0.4),
+  beard: new THREE.SphereGeometry(0.146, 16, 8, 0, Math.PI, Math.PI * 0.67, Math.PI * 0.31),
+  moustache: new THREE.CapsuleGeometry(0.013, 0.07, 3, 8).rotateZ(Math.PI / 2),
+  mouth: new THREE.CapsuleGeometry(0.008, 0.045, 3, 8).rotateZ(Math.PI / 2),
   nose: new THREE.SphereGeometry(0.022, 6, 5),
   eye: new THREE.SphereGeometry(0.015, 6, 5),
   print: new THREE.PlaneGeometry(0.36, 0.42),
@@ -323,8 +325,11 @@ export class Player {
       const quiff = add(this.head, geo.quiff, kit.hair, 0.02, 0.135, 0.05);
       quiff.scale.set(1.25, 0.62, 1);
       quiff.rotation.z = -0.2;
-      // Half-sphere faces +z: chin and jaw only.
-      add(this.head, geo.beard, kit.hair, 0, 0.002, 0.012).scale.set(1.02, 1.2, 1.02);
+      // Half-sphere faces +z: chin and jaw only, with the mouth left clear.
+      const stubble = 0x2c1d15;
+      add(this.head, geo.beard, stubble, 0, 0, 0.01).scale.set(1.01, 1.16, 1.03);
+      add(this.head, geo.moustache, stubble, 0, -0.045, 0.142);
+      add(this.head, geo.mouth, 0x8a4a3c, 0, -0.071, 0.135);
     }
 
     for (const side of [1, -1]) {

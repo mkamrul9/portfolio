@@ -591,6 +591,11 @@ export function createStage(
     ripple();
     celebrate();
     trailTime.value = t;
+    for (const { mesh, from, to } of stadium.paint) {
+      const shown = smooth(from, from + 0.12, t) * (1 - smooth(to - 0.12, to, t));
+      mesh.visible = shown > 0;
+      (mesh.material as THREE.MeshLambertMaterial).opacity = shown * 0.88;
+    }
 
     joy = lerp(joy, shot?.announced && shot.result === "goal" ? 1 : 0, 1 - Math.exp(-dt * 4));
     stadium.crowd.uTime.value = reduced ? 0 : clock;

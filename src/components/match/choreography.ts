@@ -156,7 +156,7 @@ const heroTrack = track(heroKeys);
 export const heroAt = (t: number) => heroTrack(t) as Vec2;
 
 export const MATE_A: Vec2 = [-12, -10];
-export const MATE_B: Vec2 = [-3, -11];
+export const MATE_B: Vec2 = [3, -10];
 export const MATE_ONE_TWO: Vec2 = onRun(defenderAt(3) + 0.3, 5.2);
 export const MATE_LONG: Vec2 = [32, -20];
 
@@ -361,8 +361,8 @@ const cameraTrack = track([
   [9.36, 96, 24, 27, 0, 0],
   [9.64, 100, 12, 11, 0.9, 0],
   [9.95, 116, 14, 12, 0.8, 0.2],
-  [10.2, 142, 9, 9.5, 0.8, 0.4],
-  [10.44, 160, 8, 7.4, 0.55, 0.5],
+  [10.2, 118, 10, 10, 0.8, 0.4],
+  [10.44, 112, 10, 8.2, 0.65, 0.5],
   [10.7, 178, 13, 10, 0.9, 0.6],
   [11, 180, 9, 9.4, 1.25, 0],
   [12, 180, 9, 9.4, 1.25, 0],

@@ -46,9 +46,9 @@
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--turf) 88%, transparent),
-      color-mix(in srgb, var(--turf) 62%, transparent) 30%,
-      transparent 58%
+      color-mix(in srgb, var(--turf) 92%, transparent),
+      color-mix(in srgb, var(--turf) 80%, transparent) 30%,
+      transparent 60%
     ),
     linear-gradient(color-mix(in srgb, var(--turf) 70%, transparent), transparent 130px);
 }
