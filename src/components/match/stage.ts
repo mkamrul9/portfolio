@@ -637,12 +637,36 @@ export function createStage(
     renderer.render(scene, camera);
   }
 
+  // Slow machines get fewer pixels, then no shadows, instead of a slideshow.
+  let quality = 1;
+  let slow = 0;
+  let sampled = 0;
+  function applyQuality() {
+    const cap = Math.min(window.devicePixelRatio, small ? 1.5 : 1.75);
+    renderer.setPixelRatio(cap * quality);
+    renderer.setSize(width, height, false);
+  }
+  function adapt(elapsed: number) {
+    // Long gaps are a hidden tab, not a slow one.
+    if (quality <= 0.5 || elapsed > 400) return;
+    sampled++;
+    if (elapsed > 30) slow++;
+    if (sampled < 45) return;
+    if (slow > 30) {
+      quality = Math.max(0.5, quality * 0.72);
+      if (quality <= 0.52) sun.castShadow = false;
+      applyQuality();
+    }
+    sampled = slow = 0;
+  }
+
   function loop(now: number) {
     if (!running) return;
     frame = requestAnimationFrame(loop);
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const elapsed = now - last;
     last = now;
-    render(dt);
+    adapt(elapsed);
+    render(Math.min(0.1, elapsed / 1000));
   }
 
   const ray = new THREE.Raycaster();
@@ -699,8 +723,7 @@ export function createStage(
       width = canvas.clientWidth || 1;
       height = canvas.clientHeight || 1;
       portrait = width / height < 0.95;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.5 : 1.75));
-      renderer.setSize(width, height, false);
+      applyQuality();
       camera.aspect = width / height;
       camera.fov = portrait ? 46 : 32;
       camera.updateProjectionMatrix();
