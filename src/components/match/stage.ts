@@ -192,6 +192,8 @@ export async function createStage(
   });
   // Feathered hair edges let a little of the page through: make it dark, not green.
   canvas.style.background = "#14100e";
+  // Reading the shader logs holds up a first visit by about a second.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 

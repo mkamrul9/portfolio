@@ -260,12 +260,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     measure();
 
     // The words are already on screen; the teams come out when they're ready.
-    // The graphics card, the squad's files and the stage's code start together.
-    view.getContext("webgl2", {
-      antialias: true,
-      premultipliedAlpha: true,
-      powerPreference: "high-performance",
-    });
+    // The squad's files and the stage's code download together.
     for (const file of SQUAD_FILES)
       preload(`/match/${file}`, {
         as: file.endsWith(".bin") ? "fetch" : "image",
