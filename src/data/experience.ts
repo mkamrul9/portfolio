@@ -4,6 +4,8 @@ export type Role = {
   type: string;
   period: string;
   description: string;
+  /** Its shirt, in public/clubs. */
+  shirt: string;
   links?: { label: string; href: string }[];
 };
 
@@ -15,6 +17,7 @@ export const experiences: Role[] = [
     period: "Dec 2026 — Present",
     description:
       "Joined on 1 December 2026, learning the defensive side of software.",
+    shirt: "hoplon",
   },
   {
     company: "Sugarclass",
@@ -23,6 +26,7 @@ export const experiences: Role[] = [
     period: "Aug 2026 — Nov 2026",
     description:
       "Software engineering at a Hong Kong–based education technology company.",
+    shirt: "sugar",
   },
   {
     company: "OWASP Foundation",
@@ -31,6 +35,7 @@ export const experiences: Role[] = [
     period: "Feb 2026 — Present",
     description:
       "Public contributions to the Bug Logging Tool ecosystem, working with maintainers on fixes and functionality.",
+    shirt: "owasp",
     links: [
       { label: "BLT #6094", href: "https://github.com/OWASP-BLT/BLT/pull/6094" },
       {

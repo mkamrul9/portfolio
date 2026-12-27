@@ -1,7 +1,7 @@
-import BlogComingSoon from "@/components/BlogComingSoon";
 import Experience from "@/components/Experience";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import Notes from "@/components/Notes";
 import Projects from "@/components/Projects";
 import MatchStory from "@/components/match/MatchStory";
 
@@ -14,7 +14,7 @@ export default function Home() {
         <div className="full-time pitch">
           <Projects />
           <Experience />
-          <BlogComingSoon />
+          <Notes />
         </div>
       </main>
       <Footer />

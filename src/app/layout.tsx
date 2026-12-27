@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import Wipe from "@/components/Wipe";
 import { themeScript } from "@/lib/theme";
 
 const display = localFont({
@@ -55,6 +56,7 @@ export default function RootLayout({
           Skip to content
         </a>
         {children}
+        <Wipe />
       </body>
     </html>
   );

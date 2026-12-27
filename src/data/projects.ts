@@ -84,14 +84,15 @@ export const projectData: Project[] = [
   {
     id: 2,
     name: "Kidraw",
-    category: "Frontend · Visual workspace",
+    category: "Frontend · Notes and whiteboards",
     image: "/projects/kidraw-workspace.jpg",
     imageAlt:
       "Canvas presentation captured from Kidraw's live product homepage",
     imageSource: "Canvas presentation captured from the live product homepage",
     preview: "website",
     color: "lilac",
-    description: "An infinite canvas for diagrams, ideas, and visual thinking.",
+    description:
+      "Notebooks you can type or handwrite in, and an endless whiteboard to share live.",
     focus: "Canvas rendering, interaction design, and drawing performance.",
     artTheme: "dark",
     lessonTitle: "Pixels have a budget.",
@@ -104,19 +105,19 @@ export const projectData: Project[] = [
     role: "Frontend development",
     features: [
       {
-        title: "A space to think visually",
+        title: "Type it or write it by hand",
         detail:
-          "A canvas-based workspace for diagrams, drawing, and exploring ideas.",
+          "Notebook pages take typed text, handwriting, highlights, and sketches side by side, and PDFs can be marked up too.",
       },
       {
-        title: "Direct manipulation",
+        title: "A whiteboard with no edges",
         detail:
-          "Drawing interactions put rendering performance and immediate visual feedback at the center of the experience.",
+          "Shapes, arrows, and freehand drawing on an endless canvas, where the line has to keep up with the hand.",
       },
       {
-        title: "A complete web experience",
+        title: "Share the page, see the cursors",
         detail:
-          "A Next.js interface brings together the workspace's product presentation and entry flow.",
+          "Open a page to other people and watch them work on it live, then export it when it’s done.",
       },
     ],
     challenges:

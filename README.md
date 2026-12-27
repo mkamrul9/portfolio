@@ -11,7 +11,7 @@ npm run dev
 
 The homepage tells the career story as one football move. Scrolling plays the match (rendered with three.js), and the visitor takes the final penalty. With reduced motion it shows one still per chapter; without WebGL the words sit on a plain pitch. The theme switch turns a day game into a night game.
 
-The homepage, six project detail pages, blog index, and two MDX posts share one visual system. The homepage is server-rendered; navigation, theme selection, and email-copy feedback are small client components. Archivo and DM Sans are bundled locally with their SIL Open Font Licenses.
+After the match comes the commercial break: each project has its own advert on a turning billboard, built from pieces of the real product. The six case studies, the notes, and the writing desk share the same visual system. The homepage is server-rendered; navigation, theme selection, and email-copy feedback are small client components. Archivo and DM Sans are bundled locally with their SIL Open Font Licenses.
 
 The theme follows the system preference until a visitor chooses light or dark. That choice is saved locally and applied before the next page paints. Both modes support the same content and controls.
 
@@ -27,18 +27,22 @@ On environments where Turbopack cannot spawn workers, use `npm run dev -- --webp
 ## Content and images
 
 - `src/data/projects.ts`: descriptions, engineering context, project links, and image provenance.
-- `src/components/ProjectVisual.tsx`: distinct product compositions combining real captures, explanatory graphics, and the source-based native app preview.
-- `src/data/experience.ts`: roles and dates.
+- `src/data/campaigns.ts`: slogans, colours, and picture pieces of the project adverts (pictures in `public/campaigns/`).
+- `src/components/ads/`: the billboard and the adverts on it.
+- `src/data/experience.ts`: roles and dates; the club shirts are in `public/clubs/`.
+- `src/content/posts/`: one Markdown file per note.
 - `src/components/match/MatchStory.tsx`: the words of each chapter.
 - `src/components/match/choreography.ts`: player, ball, and camera paths as pure functions of scroll.
 - `src/components/match/stage.ts`, `player.ts`, `stadium.ts`: the 3D scene.
 - `src/lib/theme.ts` and `src/components/ThemeToggle.tsx`: theme initialization and persistent controls.
 - `src/app/globals.css`: shared design and responsive layouts.
-- `public/projects/`: real project captures.
+- `public/projects/`: real project captures, shown in the case studies.
 
 Funding Panda, SkillBridge, and KanbanSync use screenshots from their public demo accounts. Kidraw uses its live product presentation; its workspace requires OAuth and does not offer a public demo login. StreamShare uses the actual interface from its published npm package, run locally for capture. ScoopCast uses a clearly labeled interface preview based on its original Studio source and theme, rather than presenting a reconstruction as a device screenshot.
 
-The five web-project compositions include three dark captures (Funding Panda, Kidraw, KanbanSync) and two light captures (SkillBridge, StreamShare). Each composition illustrates the product's purpose. CSS framing and cropping preserve the source UI. Refresh captures with new filenames to avoid stale optimized-image caches.
+## Writing a note
+
+Open `/blog/write` on the site. It is not linked from anywhere and is hidden from search engines. The draft stays in the browser, with a live preview of the finished page. Publish opens GitHub with the file filled in; only someone who can write to this repository can commit it, and the site rebuilds itself when they do. No keys or logins are stored on the site.
 
 ## Contact
 
