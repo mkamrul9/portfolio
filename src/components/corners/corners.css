@@ -13,8 +13,8 @@
   isolation: isolate;
   display: grid;
   grid-template: 1fr 1fr / 1fr 1fr;
-  height: clamp(440px, calc(100vh - 370px), 580px);
-  height: clamp(440px, calc(100svh - 370px), 580px);
+  height: clamp(440px, min(100vh - 370px, 46vw), 580px);
+  height: clamp(440px, min(100svh - 370px, 46vw), 580px);
   border: 3px solid var(--chalk);
 }
 /* The halfway line, and the centre circle */
@@ -299,7 +299,29 @@
   outline-offset: -8px;
 }
 
-/* A phone gets the pitch upright, all four corners on one screen. */
+/* Tablets and phones get the pitch upright: words, then a picture. */
+@media (max-width: 1000px) {
+  .corners-pitch::before {
+    inset: auto 0;
+    top: 50%;
+    border-left: 0;
+    border-top: 3px solid var(--chalk);
+    translate: 0 -50%;
+  }
+  .corner,
+  .corner:nth-child(even) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .corner:nth-child(n + 3) {
+    flex-direction: column-reverse;
+  }
+  .corner-words {
+    flex: none;
+  }
+}
+/* On a phone, all four corners on one screen. */
 @media (max-width: 760px) {
   .section.corners {
     padding-block: 36px 64px;
@@ -320,31 +342,17 @@
     height: clamp(350px, calc(100vh - 296px), 500px);
     height: clamp(350px, calc(100svh - 296px), 500px);
   }
-  .corners-pitch::before {
-    inset: auto 0;
-    top: 50%;
-    border-left: 0;
-    border-top: 3px solid var(--chalk);
-    translate: 0 -50%;
-  }
   .corners-pitch::after {
     width: 84px;
   }
   .corner,
   .corner:nth-child(even) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
     padding: 18px 14px;
-  }
-  .corner:nth-child(n + 3) {
-    flex-direction: column-reverse;
   }
   .corner::before {
     width: 26px;
   }
   .corner-words {
-    flex: none;
     gap: 5px;
   }
   .corner strong {
