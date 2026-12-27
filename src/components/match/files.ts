@@ -6,6 +6,12 @@ export const SQUAD_FILES = [
   ...["hero", "a", "b", "c"].flatMap((name) => [`${name}-skin.webp`, `${name}-hair.webp`]),
 ];
 
+/**
+ * Runs in the page's head: the squad sets off right after the first paint. On a
+ * phone that's seconds before React is awake to ask for it.
+ */
+export const squadScript = `location.pathname==='/'&&requestAnimationFrame(()=>setTimeout(()=>${JSON.stringify(SQUAD_FILES)}.forEach(f=>{const l=document.createElement('link');l.rel='preload';l.as=f.endsWith('.bin')?'fetch':'image';l.crossOrigin='anonymous';l.fetchPriority='low';l.href='/match/'+f;document.head.append(l)})))`;
+
 const TRIES = 3;
 /** Longer than the biggest file takes on a slow phone connection. */
 const PATIENCE = 12000;

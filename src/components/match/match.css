@@ -76,6 +76,19 @@
   font-size: 15px;
   animation: waiting 1.6s ease-in-out infinite alternate;
 }
+.match-why {
+  position: absolute;
+  z-index: 5;
+  inset: calc(var(--header) + 8px) 8px auto;
+  margin: 0;
+  padding: 10px 12px;
+  background: #0b1020e6;
+  color: #f8f6ec;
+  font: 12px/1.45 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
 .match:is([data-ready], [data-flat]) .match-loading {
   display: none;
 }

@@ -167,7 +167,9 @@ const HOLD_TRAPS = [2, 3, 4, 5, 6, 7, 8, 10];
 const JUGGLE = 0.62;
 const WIPE = 0.3;
 
-export type Stage = Awaited<ReturnType<typeof createStage>>;
+export type Stadium = Awaited<ReturnType<typeof createStage>>;
+/** What the drawn match can do as well. */
+export type Stage = Omit<Stadium, "warm">;
 
 export async function createStage(
   canvas: HTMLCanvasElement,
@@ -178,19 +180,25 @@ export async function createStage(
     onResult: (r: ShotResult) => void;
     onWipe: () => void;
     onTick: (time: number, ball: Vec3, dots: () => Dot[]) => void;
+    /** For graphics that gave up on the full version. */
+    light: boolean;
+    onStep: (step: string) => void;
   },
 ) {
-  const { font } = options;
+  const { font, light, onStep } = options;
   let { reduced } = options;
   // Downloads while the graphics card starts up and the ground is built.
   const arriving = loadSquad();
   arriving.catch(() => {});
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
-  const modest = small || (navigator.hardwareConcurrency || 8) <= 4;
+  const modest = small || light || (navigator.hardwareConcurrency || 8) <= 4;
+  // Live shadows cost a phone with little memory more than they show.
+  const { deviceMemory = 8 } = navigator as Navigator & { deviceMemory?: number };
+  const painted = light || (small && deviceMemory <= 4);
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
-    powerPreference: "high-performance",
+    antialias: !light,
+    powerPreference: light ? "default" : "high-performance",
   });
   // Feathered hair edges let a little of the page through: make it dark, not green.
   canvas.style.background = "#14100e";
@@ -228,7 +236,7 @@ export async function createStage(
   const sun = new THREE.DirectionalLight();
   // A soft light from behind picks the players out from the grass.
   const rim = new THREE.DirectionalLight();
-  sun.castShadow = true;
+  sun.castShadow = !painted;
   sun.shadow.mapSize.setScalar(modest ? 1024 : 2048);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.025;
@@ -257,10 +265,14 @@ export async function createStage(
     stadium.lights.halo.opacity = night ? 1 : 0;
   }
   setNight(options.night);
+  // The graphics chip prepares its programs while the players are on their way.
+  renderer.compile(scene, camera);
+  onStep("stadium built");
 
   /* ---------- Players ---------- */
 
   const squad = await arriving;
+  onStep("players arrived");
   const people: Player[] = [];
   const pause = () => new Promise<void>((done) => window.setTimeout(done));
   const cast = async (
@@ -284,6 +296,7 @@ export async function createStage(
     name: "KAMRUL",
     sharp: true,
   });
+  renderer.compile(scene, camera);
   const agents: { agent: Agent; team: "blue" | "red" | "official" }[] = [];
   let dealt = 0;
   for (const [team, list, design] of [
@@ -1048,7 +1061,7 @@ export async function createStage(
    * Slow machines lose the live shadows first, then some sharpness: never so
    * much that the picture turns to mush.
    */
-  let quality = 1;
+  let quality = light ? 0.85 : 1;
   let spent = 0;
   let sampled = 0;
   let settling = 90;
@@ -1107,24 +1120,38 @@ export async function createStage(
   if (/swiftshader|llvmpipe|basic render|software/i.test(card)) {
     quality = 0.8;
     paintShadows();
-  }
+  } else if (painted) paintShadows();
+  onStep(`players dressed, drawn by ${card || "an unnamed chip"}`);
 
-  /* Everything reaches the GPU now, so nothing hitches when it first appears. */
-  resize();
-  for (const { mesh } of stadium.paint) mesh.visible = true;
-  confetti.visible = true;
-  reticle.visible = true;
-  // Some drivers never report back: after a while, just draw.
-  await Promise.race([
-    renderer.compileAsync(scene, camera),
-    new Promise((late) => window.setTimeout(late, 6000)),
-  ]);
-  scene.traverse((o) => {
-    const material = (o as THREE.Mesh).material as THREE.Material | undefined;
-    const map = (material as THREE.MeshStandardMaterial | undefined)?.map;
-    if (map) renderer.initTexture(map);
-  });
-  render(0);
+  /**
+   * Everything reaches the GPU now, so nothing hitches when it first appears.
+   * Needed again when a phone took its graphics away and gave them back.
+   */
+  async function warm(): Promise<void> {
+    resize();
+    for (const { mesh } of stadium.paint) mesh.visible = true;
+    confetti.visible = true;
+    reticle.visible = true;
+    // Some drivers never report back: after a while, just draw.
+    await Promise.race([
+      renderer.compileAsync(scene, camera),
+      new Promise((late) => window.setTimeout(late, 6000)),
+    ]);
+    scene.traverse((o) => {
+      const material = (o as THREE.Mesh).material as THREE.Material | undefined;
+      const map = (material as THREE.MeshStandardMaterial | undefined)?.map;
+      if (map) renderer.initTexture(map);
+    });
+    render(0);
+    if (gl.isContextLost()) return;
+    // A program the chip turned down would leave a hole in the picture.
+    const refused = (renderer.info.programs ?? []).filter(
+      ({ program }) => !gl.getProgramParameter(program as WebGLProgram, gl.LINK_STATUS),
+    );
+    if (refused.length)
+      throw new Error(`The graphics chip refused ${refused.length} programs`);
+  }
+  await warm();
 
   /* ---------- Penalty input ---------- */
 
@@ -1190,6 +1217,7 @@ export async function createStage(
       cutNow = true;
     },
     resize,
+    warm,
     start() {
       if (running) return;
       running = true;

@@ -3,6 +3,7 @@ import { DM_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import Wipe from "@/components/Wipe";
+import { squadScript } from "@/components/match/files";
 import { kickoffScript, themeScript } from "@/lib/theme";
 
 const display = localFont({
@@ -50,7 +51,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `${themeScript};${kickoffScript}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `${themeScript};${kickoffScript};${squadScript}` }} />
       </head>
       <body>
         <a href="#main-content" className="skip-link">

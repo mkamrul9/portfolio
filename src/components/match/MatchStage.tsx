@@ -4,8 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { ChevronsRight, Pause, Play } from "lucide-react";
 import { SQUAD_FILES } from "./files";
-import type { Dot, ShotResult, Stage } from "./stage";
+import { openReport } from "./report";
+import type { Dot, ShotResult, Stadium, Stage } from "./stage";
 import { clamp, minuteAt, type Vec3 } from "./tape";
+
+/** The stadium's code sets off with the page, not once React is awake. */
+const stadiumCode = () => import("./stage");
+if (typeof window !== "undefined") stadiumCode().catch(() => {});
+
+/** Remembers, for this visit, that this phone needs the lighter stadium. */
+const LIGHT_KEY = "match-light";
 
 /**
  * How long autoplay waits once the play has stopped. The words are up from the
@@ -67,7 +75,8 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     const story = root.current!;
-    const view = canvas.current!;
+    let view = canvas.current!;
+    const field = view.parentElement!;
     const html = document.documentElement;
     // Phones ask for less motion when they're saving battery, too: the match
     // stands still for them until someone presses play.
@@ -204,9 +213,10 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
       if (within(event, "[data-shoot]")) hold();
-      else if (event.target === view) hold(event.clientX, event.clientY);
+      else if (within(event, ".match-canvas")) hold(event.clientX, event.clientY);
     };
     const onMove = (event: PointerEvent) => {
+      if (!within(event, ".match-canvas")) return;
       if (event.pointerType !== "touch" || holding)
         stage?.aimAt(event.clientX, event.clientY);
     };
@@ -263,7 +273,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     window.addEventListener("pointercancel", onCancel);
     story.addEventListener("click", onClick);
     story.addEventListener("pointerdown", onDown);
-    view.addEventListener("pointermove", onMove);
+    field.addEventListener("pointermove", onMove);
     measure();
     // Someone who tapped Kick off before this page was awake gets their match.
     if ("kickoff" in html.dataset) {
@@ -282,20 +292,18 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       if (from > 0) stage.jump(from);
       measure();
       // Observing again reports at once whether it's on screen, and starts it.
-      viewWatch.unobserve(view);
-      viewWatch.observe(view);
+      viewWatch.unobserve(field);
+      viewWatch.observe(field);
     };
     /* The pen drawing keeps going without the stadium. */
-    const made: Stage[] = [];
+    const made = new Set<Stage>();
     let sketch: Stage | null = null;
-    let lost = false;
-    const onLost = () => {
-      lost = true;
+    const cover = () => {
       delete story.dataset.ready;
-      story.dataset.flat = "";
       if (sketch && stage !== sketch) take(sketch);
     };
-    view.addEventListener("webglcontextlost", onLost);
+    const report = openReport(field);
+    report.note("page awake");
 
     // The words are already on screen; the teams come out when they're ready.
     // The squad's files and the stage's code download together.
@@ -347,15 +355,91 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       .then(({ createBoard }) => {
         if (gone) return;
         sketch = createBoard(board.current!, { ...show, night: isNight(), reduced: still });
-        made.push(sketch);
-        if (!stage || lost) take(sketch);
+        made.add(sketch);
+        if (!("ready" in story.dataset)) take(sketch);
       })
       .catch((error) => console.warn("The drawing board got lost:", error));
-    (async () => {
-      let ready = false;
+
+    /*
+     * The stadium. A phone can take its graphics away at any moment, for another
+     * app or for want of memory, and some can't manage the full version at all.
+     * The drawing covers, and the stadium comes back: lighter, if need be.
+     */
+    let again = 0;
+    const raise = async (light: boolean, tries: number): Promise<void> => {
+      if (tries > 0) {
+        // Graphics that failed on a canvas seldom start on the same one again.
+        const fresh = view.cloneNode() as HTMLCanvasElement;
+        view.replaceWith(fresh);
+        view = fresh;
+      }
+      const own = view;
+      let built: Stadium | null = null;
+      let lost = false;
+      let over = false;
+      let strikes = 0;
+      let since = performance.now();
+      let rescue = 0;
+      const enter = (): void => {
+        if (gone || over || lost || !built) return;
+        since = performance.now();
+        take(built);
+        delete story.dataset.flat;
+        story.dataset.ready = "";
+        report.note(light ? "3D is on, light version" : "3D is on");
+      };
+      const giveUp = (reason: unknown): void => {
+        if (gone || over) return;
+        over = true;
+        window.clearTimeout(rescue);
+        console.warn("The stadium couldn't open:", reason);
+        report.note(`3D stopped: ${reason instanceof Error ? reason.message : String(reason)}`);
+        cover();
+        if (built) {
+          made.delete(built);
+          built.dispose();
+        }
+        // Hands the memory back before anyone tries again.
+        own.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+        if (tries > 1 || !("WebGL2RenderingContext" in window)) {
+          // The drawing plays on.
+          story.dataset.flat = "";
+          return;
+        }
+        try {
+          sessionStorage.setItem(LIGHT_KEY, "1");
+        } catch {
+          // Private windows may not remember anything.
+        }
+        again = window.setTimeout(() => void raise(true, tries + 1), 1500 + tries * 3000);
+      };
+      const await3D = (): void => {
+        rescue = window.setTimeout(() => {
+          // Nothing comes back while the visitor is in another app.
+          if (document.hidden) await3D();
+          else giveUp("the graphics didn't come back");
+        }, 4000);
+      };
+      own.addEventListener("webglcontextlost", () => {
+        if (gone || over) return;
+        lost = true;
+        report.note(document.hidden ? "graphics lost in the background" : "graphics lost");
+        cover();
+        // Lost again right after it started: this version is too much for it.
+        if (!document.hidden && performance.now() - since < 15000 && ++strikes > 1)
+          giveUp("the graphics were lost twice");
+        else await3D();
+      });
+      own.addEventListener("webglcontextrestored", () => {
+        if (gone || over) return;
+        window.clearTimeout(rescue);
+        lost = false;
+        report.note("graphics back");
+        if (built) built.warm().then(enter, giveUp);
+      });
       try {
         const [{ createStage }] = await Promise.all([
-          import("./stage"),
+          stadiumCode(),
           // The letters on the boards can do without it; the match can't wait.
           Promise.race([
             document.fonts?.load(`800 40px ${family}`),
@@ -363,27 +447,33 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
           ]),
         ]);
         if (gone) return;
-        const built = await createStage(view, {
+        report.note(light ? "building the light 3D" : "building the 3D");
+        const next = await createStage(own, {
           ...show,
+          light,
+          onStep: report.note,
           // The clock on the wall isn't his until he's out there.
           onTick: (time, ball, dots) => {
-            if (ready) tick(time, ball, dots);
+            if (built && stage === built) tick(time, ball, dots);
           },
           night: isNight(),
           reduced: still,
         });
-        if (gone) return built.dispose();
-        made.push(built);
-        if (lost) return;
-        ready = true;
-        take(built);
-        story.dataset.ready = "";
+        if (gone || over) return next.dispose();
+        built = next;
+        made.add(next);
+        enter();
       } catch (error) {
-        // No WebGL: the drawing plays on.
-        console.warn("The stadium couldn't open:", error);
-        story.dataset.flat = "";
+        giveUp(error);
       }
-    })();
+    };
+    let light = false;
+    try {
+      light = sessionStorage.getItem(LIGHT_KEY) === "1";
+    } catch {
+      // Then it finds out again.
+    }
+    void raise(light, 0);
 
     return () => {
       gone = true;
@@ -402,9 +492,10 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       window.removeEventListener("pointercancel", onCancel);
       story.removeEventListener("click", onClick);
       story.removeEventListener("pointerdown", onDown);
-      view.removeEventListener("pointermove", onMove);
+      field.removeEventListener("pointermove", onMove);
       html.removeAttribute("data-past-match");
-      view.removeEventListener("webglcontextlost", onLost);
+      window.clearTimeout(again);
+      report.close();
       for (const each of made) each.dispose();
     };
   }, []);
@@ -417,7 +508,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         <canvas ref={canvas} className="match-canvas" aria-hidden="true" />
         <div className="match-shade" aria-hidden="true" />
         <p className="match-loading" aria-hidden="true">
-          The teams are coming out
+          The 3D match is loading
         </p>
         {call && (
           <p
