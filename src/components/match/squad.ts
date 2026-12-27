@@ -19,6 +19,8 @@ export type Squad = {
   /** Cloth folds, and a mask of the collar, cuffs and stripes. */
   shade: HTMLImageElement;
   trim: HTMLImageElement;
+  /** The same folds, for the light to catch. */
+  relief: THREE.Texture;
 };
 
 type Slice = [offset: number, length: number];
@@ -105,7 +107,14 @@ export async function loadSquad(base = "/match"): Promise<Squad> {
       return [name, model];
     }),
   ) as Record<ModelName, Model>;
-  return { models, shade: shade as HTMLImageElement, trim: trim as HTMLImageElement };
+  const relief = new THREE.Texture(shade as HTMLImageElement);
+  relief.needsUpdate = true;
+  return {
+    models,
+    shade: shade as HTMLImageElement,
+    trim: trim as HTMLImageElement,
+    relief,
+  };
 }
 
 /* ---------- Kits ---------- */

@@ -23,7 +23,7 @@ function Chapter({
   id,
   index,
   when,
-  length = 1.3,
+  length = 1.9,
   children,
 }: {
   id?: string;
@@ -159,7 +159,7 @@ export default function MatchStory() {
         </p>
       </Chapter>
 
-      <Chapter id="contact" index={long + 2} when="Penalty" length={1.2}>
+      <Chapter id="contact" index={long + 2} when="Penalty" length={1.4}>
         <h2>You take this one</h2>
         <p>
           Aim at the goal, hold to load the shot, let go to strike. When you’re

@@ -174,20 +174,20 @@ matchKeys.push(
   [38.9, 31, 2],
   // Lost it. Sprint back, slide, get up with the ball.
   [39.7, 30.4, 0.4],
-  [40.3, 27.6, -1.6],
-  [41.4, 20.6, -2.8],
-  [42.25, 15.2, -3.5],
-  [42.6, 13.6, -3.75],
-  [43, 12.6, -3.8],
-  [43.4, 12.3, -3.8],
-  [43.9, 12, -3.9],
-  [44.5, 10.7, -3.5],
-  [45, 10.24, -2.6],
-  [45.45, 10.24, -2.3],
-  [45.6, 10.24, -2.3],
+  [40.3, 27.6, -1.1],
+  [41.4, 20.4, -1.35],
+  [42.2, 15.7, -2.25],
+  [42.6, 13.86, -3.66],
+  [43, 12.9, -4.4],
+  [43.4, 12.55, -4.7],
+  [43.9, 12.3, -4.8],
+  [44.5, 11, -5],
+  [45, 9.9, -4.7],
+  [45.45, 9.8, -4.35],
+  [45.6, 9.8, -4.35],
   // The counter-attack, into the box, and down.
-  [46.2, 12, -2.2],
-  [47.2, 18.8, -1.4],
+  [46.2, 11.5, -4.1],
+  [47.2, 18.3, -2.4],
   [49.2, 32.6, 0.6],
   [50.4, 40, 1.2],
   [50.9, 41.9, 1.4],
@@ -216,8 +216,8 @@ const thiefTrack = track([
   [39.7, 32.9, -7.2],
   [41, 25.2, -6.2],
   [42.6, 13.9, -4.6],
-  [43.1, 11.6, -4.9],
-  [43.6, 11, -5],
+  [43.1, 12.5, -5.7],
+  [43.6, 12.2, -6.2],
 ]);
 export const thiefAt = (t: number) => thiefTrack(t) as Vec2;
 const tripperTrack = track([
@@ -240,7 +240,7 @@ export function velocityOf(at: (t: number) => Vec2, t: number): Vec2 {
 }
 
 /** Metres covered by one full running cycle (two steps) at a given speed. */
-export const strideAt = (speed: number) => 1.1 + 0.42 * speed;
+export const strideAt = (speed: number) => 0.78 + 0.46 * speed;
 
 const heading = (x: number, z: number) => Math.atan2(x, z);
 const RUN_HEADING = heading(...RUN_DIR);
@@ -328,6 +328,8 @@ type Segment = {
   via?: Vec2;
 };
 const segments: Segment[] = [];
+/** Every touch of the dribble, and the foot that takes it (0 left, 1 right). */
+export const TOUCHES: { t: number; side: 0 | 1 }[] = [];
 {
   let now = 0;
   let pos: Vec3 = [0, 0, 0];
@@ -353,7 +355,10 @@ const segments: Segment[] = [];
       const b = beat(t);
       if (b === last) continue;
       last = b;
-      if (t - now > 0.14) roll(t, atFeet(t), 0.45);
+      if (t - now > 0.14) {
+        roll(t, atFeet(t), 0.45);
+        TOUCHES.push({ t, side: b % turns === 0 ? 1 : 0 });
+      }
     }
     roll(t1, atFeet(t1), 0.45);
   };
@@ -412,8 +417,9 @@ const segments: Segment[] = [];
   roll(42.6, thiefFeet(42.6), 0.4);
   roll(43.7, atFeet(45.5), 0.85);
   wait(HOLDS[10]);
-  carry(50.4);
-  roll(51.6, [45.6, 0, 2.6], 0.8);
+  // He gets there first; the tackle gets there second.
+  carry(50.1);
+  roll(51.7, [45.8, 0, 2.4], 0.8);
   cut(CUTS[2], [PENALTY_SPOT[0], 0, PENALTY_SPOT[1]]);
   wait(END + 60);
 }
@@ -464,6 +470,39 @@ export const CHEST_TIME = 37.1;
 export const TACKLE_TIME = 42.6;
 export const TRIP_TIME = 50.4;
 
+/** Who has the ball, and where he is. */
+export function carrierAt(t: number): { team: "blue" | "red"; at: Vec2 } {
+  if (t >= 8.3 && t < 9.45) return { team: "blue", at: MATE_A };
+  if (t >= 9.45 && t < 10.7) return { team: "blue", at: MATE_B };
+  if (t >= 35.2 && t < 39.3) return { team: "blue", at: MATE_LONG };
+  if (t >= 39.3 && t < TACKLE_TIME) return { team: "red", at: thiefAt(t) };
+  return { team: "blue", at: heroAt(t) };
+}
+
+/* ---------- While you read ---------- */
+
+/** Seconds between one attempt to nick the ball and the next. */
+export const DUEL_BEAT = 4.4;
+/** When in the beat the defender's boot arrives where the ball just was. */
+export const POKE = 1.85;
+/**
+ * Play doesn't stop because you're reading. He keeps the ball under his studs
+ * and drags it out of reach each time someone goes for it. Metres ahead of him
+ * and to his right, `s` seconds after he stopped.
+ */
+export function keepAway(s: number): { ahead: number; right: number; busy: number } {
+  const u = s % DUEL_BEAT;
+  const other = Math.floor(s / DUEL_BEAT) % 2 === 1;
+  const drag = smooth(POKE - 0.36, POKE - 0.08, u) * (1 - smooth(POKE + 0.3, POKE + 0.75, u));
+  const push = smooth(POKE + 0.12, POKE + 0.6, u) * (1 - smooth(DUEL_BEAT - 0.75, DUEL_BEAT, u));
+  const roll = 0.03 * Math.sin(u * 2.4) * (1 - drag);
+  return {
+    ahead: 0.44 - 0.27 * drag - 0.04 * push + roll,
+    right: 0.08 + (other ? 0.17 : -0.19) * push,
+    busy: drag,
+  };
+}
+
 /* ---------- Camera ---------- */
 
 // t, azimuth°, elevation°, distance, look-at height, focus on ball (0) or runner (1)
@@ -502,13 +541,13 @@ const cameraShots = [
     [38.5, 113, 8, 9.2, 0.98, 0],
     [39.8, 112, 13, 14, 0.8, 0],
     [41.3, 128, 9, 11, 0.8, 0.35],
-    [42.6, 120, 7, 8, 0.6, 0.5],
-    [43.7, 108, 7, 7, 0.75, 0.75],
+    [42.5, 118, 6, 6.2, 0.45, 0.5],
+    [43.7, 104, 7, 6.8, 0.7, 0.75],
     [45.6, 38, 5, 5.8, 1.02, 1],
     [46.8, 70, 9, 9, 0.95, 0.85],
     [48.6, 150, 12, 12, 0.9, 0.8],
-    [50.3, 166, 10, 10, 0.85, 0.8],
-    [51.9, 172, 10, 10, 0.8, 0.7],
+    [50.3, 126, 7, 6.6, 0.6, 0.85],
+    [51.9, 122, 9, 7, 0.55, 0.85],
   ]),
 ];
 const PENALTY_CAMERA = [180, 8.5, 12, 1.25, 0];

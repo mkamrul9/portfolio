@@ -5,8 +5,11 @@ import { ChevronsRight, Pause, Play } from "lucide-react";
 import type { Dot, ShotResult, Stage } from "./stage";
 import { clamp, minuteAt, type Vec3 } from "./tape";
 
-/** How long autoplay leaves you to read once the play has stopped. */
-const READING_TIME = 5200;
+/**
+ * How long autoplay leaves you to read once the play has stopped: an unhurried
+ * pace of about 190 words a minute, less a little for what you read on the way.
+ */
+const readingTime = (words: number) => clamp(words * 315 - 1500, 4500, 24000);
 
 const CALLS: Record<ShotResult, string> = {
   goal: "Goal!",
@@ -71,6 +74,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       top: 0,
       height: 1,
       shown: -1,
+      reading: readingTime(el.textContent?.trim().split(/\s+/).length ?? 0),
     }));
     const final = chapters.length - 1;
     const shootButton = story.querySelector<HTMLElement>("[data-shoot]");
@@ -139,7 +143,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     const turnPage = (now: number, settled: boolean) => {
       if (!settled) restedAt = 0;
       else if (!restedAt) restedAt = now;
-      else if (now - restedAt > READING_TIME) {
+      else if (now - restedAt > chapters[chapter].reading) {
         if (chapter === final) return pause();
         restedAt = now;
         go(chapter + 1);

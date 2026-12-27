@@ -10,6 +10,7 @@ import {
   PENALTY_SPOT,
   STILLS,
   TACKLE_TIME,
+  TOUCHES,
   TRIP_TIME,
   ballAt,
   bump,
@@ -19,19 +20,24 @@ import {
   heroAt,
   heroHeading,
   heroPhase,
+  keepAway,
   lerp,
   smooth,
   velocityOf,
   wrapAngle,
+  type Vec2,
   type Vec3,
 } from "./tape";
 import {
+  ALERT,
   BEATEN,
   CALL,
   CHEER,
+  HURT,
   READY,
-  SAT,
+  SHIELD,
   SLIDE,
+  TRIPPED,
   TUMBLE,
   blend,
   kick,
@@ -39,9 +45,19 @@ import {
   rest,
   type Pose,
 } from "./poses";
-import { Player, blob } from "./player";
+import { LEFT, Player, RIGHT, blob } from "./player";
 import { kitTexture, loadSquad, type KitDesign, type ModelName } from "./squad";
-import { Agent, BLUES, REDS, alone } from "./team";
+import {
+  Agent,
+  BLUES,
+  BOOT,
+  OFFICIAL,
+  REDS,
+  alone,
+  keepApart,
+  readTheGame,
+  type Scene,
+} from "./team";
 import {
   GOAL_HALF,
   GOAL_HEIGHT,
@@ -84,6 +100,17 @@ const KEEPER: KitDesign = {
   trim: "#14322b",
   boots: "#f4f1e8",
   ink: "#10241f",
+};
+
+const BLACK: KitDesign = {
+  shirt: "#17191f",
+  pattern: "#17191f",
+  style: "plain",
+  shorts: "#101218",
+  socks: "#17191f",
+  trim: "#ffcf3f",
+  boots: "#0c0d11",
+  ink: "#17191f",
 };
 
 const HOME_KEEPER: KitDesign = {
@@ -132,6 +159,8 @@ const KICK_OFF: Partial<Pose> = {
   elbowL: 1.55,
 };
 
+/** The match runs a touch under real speed, so it can be followed. */
+const PACE = 0.84;
 const HOLD_TRAPS = [2, 3, 4, 5, 6, 7, 8, 10];
 /** Seconds between touches when he keeps the ball up. */
 const JUGGLE = 0.62;
@@ -232,7 +261,10 @@ export async function createStage(
     look: { skin?: number; gloves?: boolean; name?: string; sharp?: boolean } = {},
   ) => {
     const kit = kitTexture(squad, font, design, number, look.name, look.sharp ? 1024 : 512);
-    const player = new Player(squad.models[model], kit, look);
+    const player = new Player(squad.models[model], kit, {
+      ...look,
+      relief: modest ? undefined : squad.relief,
+    });
     people.push(player);
     scene.add(player.root);
     // Dressing two teams takes a moment; let the page breathe in between.
@@ -243,7 +275,7 @@ export async function createStage(
     name: "KAMRUL",
     sharp: true,
   });
-  const agents: { agent: Agent; team: "blue" | "red" }[] = [];
+  const agents: { agent: Agent; team: "blue" | "red" | "official" }[] = [];
   let dealt = 0;
   for (const [team, list, design] of [
     ["blue", BLUES, HOME],
@@ -256,8 +288,13 @@ export async function createStage(
         skin,
         gloves: isKeeper,
       });
-      agents.push({ agent: new Agent(player, slot, jobs), team });
+      agents.push({ agent: new Agent(player, slot, jobs, isKeeper), team });
     }
+  const official = await cast("b", BLACK, "", { skin: 0xe2c4ae });
+  agents.push({ agent: new Agent(official, OFFICIAL.slot, OFFICIAL.jobs), team: "official" });
+  const everyone = agents.map(({ agent }) => agent);
+  const blues = agents.filter((a) => a.team === "blue").map((a) => a.agent);
+  const reds = agents.filter((a) => a.team === "red").map((a) => a.agent);
   const keeper = await cast("b", KEEPER, "1", { gloves: true });
 
   const ball = new THREE.Mesh(
@@ -326,6 +363,9 @@ export async function createStage(
   let clock = 0;
   let joy = 0;
   let juggling = 0;
+  /** While you read: how settled the play is, and for how many seconds. */
+  let resting = 0;
+  let rested = 0;
   let wipeTo: number | null = null;
   let wipeClock = 0;
   let warnedCut = -1;
@@ -342,6 +382,15 @@ export async function createStage(
   let last = 0;
 
   /* ---------- Playhead ---------- */
+
+  const DUEL = [0, 1, 2, 3, 4, 5].map(defenderTime);
+  /** Moments worth a second look, and how much they slow down. */
+  const SLOW: [at: number, by: number][] = [
+    ...DUEL.slice(0, 5).map((at): [number, number] => [at - 0.05, 0.26]),
+    [DUEL[5] - 0.05, 0.46],
+    [TACKLE_TIME, 0.5],
+    [TRIP_TIME, 0.48],
+  ];
 
   /** Moves the tape towards the chapter the visitor is reading. */
   function advance(dt: number) {
@@ -365,7 +414,14 @@ export async function createStage(
     const gap = goal - head;
     const keepUp = wanted === 1 && gap === 0;
     juggling = clamp(juggling + (keepUp ? dt * 1.6 : -dt * 4));
-    if (gap === 0 || (juggling > 0.02 && !keepUp)) {
+    const keepBall = gap === 0 && HOLD_TRAPS.includes(wanted);
+    resting = clamp(resting + (keepBall ? dt * 1.8 : -dt * 4));
+    rested = resting > 0 ? rested + dt : 0;
+    if (
+      gap === 0 ||
+      (juggling > 0.02 && !keepUp) ||
+      (resting > 0.02 && !keepBall)
+    ) {
       rate = 0;
       return;
     }
@@ -378,11 +434,11 @@ export async function createStage(
       options.onWipe();
       return;
     }
-    let pace = gap > 0 ? (ahead > 0 ? 2.2 : 1) : -2.6;
-    if (pace === 1) {
-      // Slow motion for the two moments worth it.
-      for (const at of [defenderTime(5) - 0.05, TACKLE_TIME])
-        pace -= 0.55 * bump(head, at - 0.45, at, at + 0.5);
+    let pace = gap > 0 ? (ahead > 0 ? 1.7 : PACE) : -2.4;
+    if (pace === PACE) {
+      // A breath of slow motion each time boots go in; more for the big ones.
+      for (const [at, by] of SLOW)
+        pace -= by * bump(head, at - 0.5, at, at + 0.6);
     }
     rate += (pace - rate) * (1 - Math.exp(-dt * 7));
     const next = head + rate * dt;
@@ -406,9 +462,13 @@ export async function createStage(
 
   /* ---------- Posing ---------- */
 
-  const DUEL = [0, 1, 2, 3, 4, 5].map(defenderTime);
+  /** Sole on top of a still ball: the ankle sits this high. */
+  const STUDS = 0.29;
+  /** 0 → 1 → 0 around the instant a boot meets the ball. */
+  const contact = (u: number, before = 0.13, after = 0.08) =>
+    u < 0 ? smooth(-before, -0.01, u) : 1 - smooth(0.01, after, u);
 
-  function poseHero(t: number) {
+  function poseHero(t: number, b: Vec3, dt: number) {
     const [x, z] = heroAt(t);
     const v = velocityOf(heroAt, t);
     const speed = Math.hypot(v[0], v[1]);
@@ -433,11 +493,27 @@ export async function createStage(
       pose.nod += 0.05 * calm;
     } else if (t > CUTS[0]) pose.nod += 0.14;
 
+    if (t >= CUTS[2]) blend(pose, ALERT, 0.45);
+
     // Sole on the ball at every hold where he has it.
-    blend(pose, KICK_OFF, 1 - smooth(0.02, 0.28, t));
+    const start = 1 - smooth(0.02, 0.28, t);
+    blend(pose, KICK_OFF, start);
+    let studs = start;
     for (const i of HOLD_TRAPS) {
       const h = HOLDS[i];
-      blend(pose, TRAP, smooth(h - 0.3, h - 0.02, t) * (1 - smooth(h + 0.02, h + 0.3, t)));
+      const k = smooth(h - 0.3, h - 0.02, t) * (1 - smooth(h + 0.02, h + 0.3, t));
+      blend(pose, TRAP, k);
+      studs = Math.max(studs, k);
+    }
+    if (resting > 0) {
+      // Somebody's always trying to nick it: low, side-on, eyes up, arms out.
+      const { right, busy } = keepAway(rested);
+      blend(pose, SHIELD, resting * 0.9);
+      pose.lean += 0.12 * busy * resting;
+      pose.side += (right - 0.08) * 0.7 * resting;
+      pose.twist += 0.3 * busy * resting;
+      pose.nod += (0.22 * busy + 0.06) * resting;
+      pose.look += Math.sin(rested * 0.9) * 0.45 * (1 - busy) * resting;
     }
 
     // Step-over: both feet circle the ball before the burst.
@@ -499,9 +575,11 @@ export async function createStage(
         (1 - smooth(TACKLE_TIME + 0.7, TACKLE_TIME + 1.25, t)),
     );
     if (t > TRIP_TIME && t < CUTS[2]) {
-      blend(pose, TUMBLE, smooth(TRIP_TIME, TRIP_TIME + 0.4, t));
-      pose.lift += 0.3 * bump(t, TRIP_TIME, TRIP_TIME + 0.18, TRIP_TIME + 0.42);
-      blend(pose, SAT, smooth(TRIP_TIME + 1, TRIP_TIME + 1.45, t));
+      // Shin kicked away: legs first, then the rest of him, then the grass.
+      blend(pose, TRIPPED, bump(t, TRIP_TIME, TRIP_TIME + 0.12, TRIP_TIME + 0.45));
+      blend(pose, TUMBLE, smooth(TRIP_TIME + 0.08, TRIP_TIME + 0.46, t));
+      pose.lift += 0.24 * bump(t, TRIP_TIME, TRIP_TIME + 0.2, TRIP_TIME + 0.44);
+      blend(pose, HURT, smooth(TRIP_TIME + 0.95, TRIP_TIME + 1.4, t));
     }
 
     // Keepy-uppies while you read about the training pitch.
@@ -532,7 +610,30 @@ export async function createStage(
       );
     }
     hero.place(x, z, heading);
-    hero.apply(pose);
+
+    /* His boots go to the ball, not near it. */
+    const fx = Math.sin(heading);
+    const fz = Math.cos(heading);
+    const meet = (side: 0 | 1, at: Vec3, w: number, y = 0.13, back = BOOT) =>
+      hero.aim(side, at[0] - fx * back, at[1] - BALL_RADIUS + y, at[2] - fz * back, w);
+    if (studs > 0) meet(RIGHT, [b[0], BALL_RADIUS, b[2]], studs, STUDS, 0.05);
+    for (const touch of TOUCHES) {
+      const u = t - touch.t;
+      if (u > -0.13 && u < 0.08) meet(touch.side, ballAt(touch.t), contact(u) * 0.95);
+    }
+    for (const k of HERO_KICKS) {
+      const u = t - k.t;
+      if (u > -0.13 && u < 0.08) meet(RIGHT, ballAt(k.t), contact(u));
+    }
+    if (Math.abs(t - TACKLE_TIME) < 0.3)
+      meet(RIGHT, ballAt(TACKLE_TIME), contact(t - TACKLE_TIME, 0.24, 0.26), 0.12, 0.17);
+    if (juggling > 0) {
+      const beat = clock / JUGGLE;
+      const near = beat - Math.round(beat);
+      const side = Math.round(beat) % 2 === 0 ? RIGHT : LEFT;
+      meet(side, [b[0], 0.34, b[2]], Math.exp(-((near / 0.13) ** 2)) * juggling, 0, 0.15);
+    }
+    hero.apply(pose, dt);
   }
 
   const middle = new THREE.Vector3();
@@ -606,7 +707,7 @@ export async function createStage(
       z += Math.max(0, Math.abs(far) - 1.12 * Math.sin(tilt) * flying) * side * k * up;
     }
     keeper.place(GOAL_LINE - 0.35, z, -Math.PI / 2);
-    keeper.apply(pose);
+    keeper.apply(pose, dt, !!shot);
     if (!shot) return;
 
     // Give the ball his actual gloves, arms and body to hit.
@@ -633,7 +734,7 @@ export async function createStage(
   }
 
   /** The runner's side of the penalty: run-up, strike, reaction. */
-  function poseTaker() {
+  function poseTaker(dt: number) {
     if (!shot) return;
     const s = shot.time;
     const u = clamp(s / RUN_UP);
@@ -666,7 +767,14 @@ export async function createStage(
       }
     }
     hero.place(x, z, heading);
-    hero.apply(pose);
+    hero.aim(
+      RIGHT,
+      PENALTY_SPOT[0] - Math.sin(heading) * BOOT,
+      0.13,
+      PENALTY_SPOT[1] - Math.cos(heading) * BOOT,
+      contact(s - RUN_UP),
+    );
+    hero.apply(pose, dt);
   }
 
   const net = stadium.net.geometry.getAttribute("position") as THREE.BufferAttribute;
@@ -768,35 +876,61 @@ export async function createStage(
       const y = 0.34 + 0.5 * GRAVITY * tau * (JUGGLE - tau);
       b[1] = lerp(b[1], y, smooth(0, 1, juggling));
     }
+    const runner = heroAt(t);
+    const heading = heroHeading(t);
+    /** A point ahead of the runner and to his right. */
+    const besideHim = (ahead: number, right: number): Vec3 => [
+      runner[0] + Math.sin(heading) * ahead - Math.cos(heading) * right,
+      BALL_RADIUS,
+      runner[1] + Math.cos(heading) * ahead + Math.sin(heading) * right,
+    ];
+    const bait = besideHim(0.44, 0.08);
+    if (resting > 0) {
+      const { ahead, right } = keepAway(rested);
+      const spot = besideHim(ahead, right);
+      const k = smooth(0, 1, resting);
+      b[0] = lerp(b[0], spot[0], k);
+      b[2] = lerp(b[2], spot[2], k);
+    }
 
     /* Everyone else */
     const crowdStep = Math.min(0.1, Math.max(dt, Math.abs(t - from)));
     const empty = alone(t);
-    const runner = heroAt(t);
     const cam = cameraAt(t);
-    const lensAt: [number, number] = cutNow
+    const lensAt: Vec2 = cutNow
       ? [cam.position[0], cam.position[2]]
       : [camera.position.x, camera.position.z];
     lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(lens);
-    for (const { agent } of agents) {
-      if (empty) agent.player.root.visible = false;
-      else
-        agent.update(
-          t,
-          crowdStep,
-          clock,
-          b,
-          runner,
-          cutNow,
-          cutNow ? () => true : sees,
-          lensAt,
-        );
+    if (cutNow) {
+      hero.settle();
+      keeper.settle();
     }
-
-    poseHero(t);
+    // Him first: the others react to where his feet are.
+    if (shot) poseTaker(dt);
+    else poseHero(t, b, dt);
+    if (empty) for (const agent of everyone) agent.player.root.visible = false;
+    else {
+      const scene: Scene = {
+        t,
+        dt: crowdStep,
+        clock,
+        ball: b,
+        hero: runner,
+        heading,
+        ankles: hero.ankles,
+        resting,
+        rested,
+        bait,
+        eye: lensAt,
+        settle: cutNow,
+        sees: cutNow ? () => true : sees,
+      };
+      readTheGame(blues, reds, scene);
+      for (const agent of everyone) agent.update(scene);
+      keepApart(everyone, scene);
+    }
     poseKeeper(t, dt);
-    poseTaker();
     const live = shot?.live ? shot.ball : b;
     ball.position.set(live[0], live[1], live[2]);
     ballPatch.position.set(live[0], 0.025, live[2]);
@@ -884,8 +1018,10 @@ export async function createStage(
 
   const dots = (): Dot[] => [
     ...agents
-      .filter(({ agent }) => agent.player.root.visible || !alone(head))
-      .map(({ agent, team }): Dot => ({ x: agent.x, z: agent.z, team })),
+      .filter(() => !alone(head))
+      .flatMap(({ agent, team }): Dot[] =>
+        team === "official" ? [] : [{ x: agent.x, z: agent.z, team }],
+      ),
     { x: hero.root.position.x, z: hero.root.position.z, team: "hero" },
   ];
 

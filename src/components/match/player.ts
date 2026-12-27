@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { clamp, lerp } from "./tape";
+import { clamp, lerp, smooth, wrapAngle } from "./tape";
 import { GAITS, pureGait, rest, type Pose } from "./poses";
 import type { Model } from "./squad";
 
@@ -92,6 +92,71 @@ const body = new THREE.Quaternion();
 const point = new THREE.Vector3();
 const matrix = new THREE.Matrix4();
 
+/** Left leg, right leg. */
+const LEGS = [
+  [B.ThighL, B.ShinL, B.FootL, B.ToeL],
+  [B.ThighR, B.ShinR, B.FootR, B.ToeR],
+] as const;
+export const LEFT = 0;
+export const RIGHT = 1;
+export type Side = typeof LEFT | typeof RIGHT;
+
+/** A foot on the grass stays where it was put until it's time to lift it. */
+type Footing = {
+  on: boolean;
+  x: number;
+  z: number;
+  yaw: number;
+  /** Progress of a step, or -1 while the foot is down. */
+  step: number;
+  fromX: number;
+  fromZ: number;
+  fromYaw: number;
+};
+type Grip = { x: number; y: number; z: number; w: number };
+
+/**
+ * The upper body has weight: arms, spine and head chase their pose on springs,
+ * so they start late, swing through and settle. [stiffness in Hz, damping]
+ */
+const SPRINGS: [keyof Pose, number, number][] = [
+  ["armL", 5, 0.6],
+  ["armR", 5, 0.6],
+  ["outL", 3.6, 0.62],
+  ["outR", 3.6, 0.62],
+  ["elbowL", 4.6, 0.6],
+  ["elbowR", 4.6, 0.6],
+  ["lean", 3.6, 0.75],
+  ["side", 3.6, 0.7],
+  ["twist", 5, 0.7],
+  ["nod", 3, 0.85],
+  ["look", 2.6, 0.9],
+];
+
+const dir = new THREE.Vector3();
+const pole = new THREE.Vector3();
+const goal = new THREE.Vector3();
+const bent = new THREE.Vector3();
+const was = new THREE.Vector3();
+const swing = new THREE.Quaternion();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Light passes a little way into skin: shadows on it are soft-edged and warm. */
+function warmSkin(material: THREE.MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <lights_fragment_end>",
+      `#include <lights_fragment_end>
+       #if NUM_DIR_LIGHTS > 0
+         float facing = dot(normal, directionalLights[0].direction);
+         float wrapped = max(0., (facing + .5) / 1.5) - max(0., facing);
+         reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb
+           * RECIPROCAL_PI * wrapped * vec3(.95, .6, .48);
+       #endif`,
+    );
+  };
+}
+
 const turn = (x: number, y: number, z: number, order: THREE.EulerOrder = "YXZ") =>
   local.setFromEuler(euler.set(x, y, z, order));
 
@@ -108,11 +173,31 @@ export class Player {
   private patch = blob(0.62);
   private lowL = 0;
   private lowR = 0;
+  /** Where his ankles are in the world, for anyone who wants to hit them. */
+  readonly ankles = [new THREE.Vector3(), new THREE.Vector3()];
+  private feet: Footing[] = [LEFT, RIGHT].map(() => ({
+    on: false,
+    x: 0,
+    z: 0,
+    yaw: 0,
+    step: -1,
+    fromX: 0,
+    fromZ: 0,
+    fromYaw: 0,
+  }));
+  private grips: Grip[] = [
+    { x: 0, y: 0, z: 0, w: 0 },
+    { x: 0, y: 0, z: 0, w: 0 },
+  ];
+  private springs = SPRINGS.map(() => ({ at: 0, v: 0 }));
+  private loose = true;
+  private lastX = 0;
+  private lastZ = 0;
 
   constructor(
     private model: Model,
     private kit: THREE.Texture,
-    look: { skin?: number; gloves?: boolean } = {},
+    look: { skin?: number; gloves?: boolean; relief?: THREE.Texture } = {},
   ) {
     this.skeleton = new FlatSkeleton(
       Array.from({ length: BONES }, () => new THREE.Bone()),
@@ -121,12 +206,16 @@ export class Player {
     this.skin = new THREE.MeshStandardMaterial({
       map: model.skinMap,
       color: look.skin ?? 0xffffff,
-      roughness: 0.62,
+      roughness: 0.58,
     });
+    warmSkin(this.skin);
     const cloth = new THREE.MeshStandardMaterial({
       map: kit,
       roughness: 0.82,
       side: THREE.DoubleSide,
+      // The folds painted on the cloth also catch the light.
+      bumpMap: look.relief ?? null,
+      bumpScale: 0.05,
     });
     const hair = new THREE.MeshStandardMaterial({
       map: model.hairMap,
@@ -300,7 +389,202 @@ export class Player {
     }
   }
 
-  apply(p: Pose) {
+  /** Puts an ankle at a point in the world for this frame, as far as he can reach. */
+  aim(side: Side, x: number, y: number, z: number, w: number) {
+    const grip = this.grips[side];
+    if (w <= grip.w) return;
+    grip.x = x;
+    grip.y = y;
+    grip.z = z;
+    grip.w = clamp(w);
+  }
+
+  /** After a cut he starts fresh: no steps or swings carried over. */
+  settle() {
+    this.loose = true;
+    for (const foot of this.feet) foot.on = false;
+  }
+
+  /** Lets the upper body follow its pose instead of snapping to it. */
+  private soften(p: Pose, dt: number) {
+    const snap = this.loose || dt <= 0;
+    const steps = Math.ceil(dt / 0.017);
+    const h = dt / Math.max(1, steps);
+    SPRINGS.forEach(([key, hertz, damping], i) => {
+      const s = this.springs[i];
+      if (snap) {
+        s.at = p[key];
+        s.v = 0;
+        return;
+      }
+      const w = hertz * Math.PI * 2;
+      for (let n = 0; n < steps; n++) {
+        s.v += ((p[key] - s.at) * w * w - 2 * damping * w * s.v) * h;
+        s.at += s.v * h;
+      }
+      p[key] = s.at;
+    });
+  }
+
+  /**
+   * Keeps feet honest. Standing or shuffling he only moves a foot by stepping;
+   * running, the foot that's down stays exactly where it struck. Returns how far
+   * the hips sink to let both feet reach.
+   */
+  private ground(p: Pose, height: number, dt: number) {
+    const { x: rx, z: rz } = this.root.position;
+    const yaw = this.root.rotation.y;
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    const known = dt > 0 && !this.loose;
+    const vx = known ? (rx - this.lastX) / dt : 0;
+    const vz = known ? (rz - this.lastZ) / dt : 0;
+    const speed = Math.hypot(vx, vz);
+    this.lastX = rx;
+    this.lastZ = rz;
+    const airborne = p.down > 0.03 || p.lift > 0.02;
+    const standing = p.plant > 0.5 && speed < 2.2;
+    // Kicking on the run: the pose knows best where his feet are.
+    const striding = p.plant <= 0.5;
+    const duty = p.walk * 0.6 + p.jog * 0.38 + p.sprint * 0.3;
+    const wants = LEGS.map(([, , foot]) => {
+      const a = P[foot];
+      return [rx + a.x * cos + a.z * sin, rz - a.x * sin + a.z * cos];
+    });
+    const off = this.feet.map((f, s) =>
+      Math.max(
+        Math.hypot(wants[s][0] - f.x, wants[s][1] - f.z),
+        Math.abs(wrapAngle(yaw - f.yaw)) * 0.3,
+      ),
+    );
+    let sink = 0;
+    const reach = [0, 0];
+    const turned = [0, 0];
+    this.feet.forEach((f, s) => {
+      const [wx, wz] = wants[s];
+      const grip = this.grips[s];
+      let hold = 0;
+      let raise = 0;
+      if (airborne || (!standing && !striding)) {
+        f.on = false;
+      } else if (!f.on || off[s] > 0.7) {
+        f.on = standing || (p.phase + s * 0.5) % 1 < duty;
+        f.x = wx;
+        f.z = wz;
+        f.yaw = yaw;
+        f.step = -1;
+        hold = f.on ? 1 : 0;
+      } else if (standing) {
+        const other = this.feet[1 - s];
+        if (f.step < 0) {
+          const due = off[s] > 0.12 && off[s] >= off[1 - s];
+          if (due && other.step < 0 && grip.w < 0.3) {
+            f.step = 0;
+            f.fromX = f.x;
+            f.fromZ = f.z;
+            f.fromYaw = f.yaw;
+          }
+        }
+        if (f.step >= 0) {
+          f.step += dt / (0.27 - 0.03 * speed);
+          const k = smooth(0, 1, f.step);
+          f.x = lerp(f.fromX, wx + vx * 0.11, k);
+          f.z = lerp(f.fromZ, wz + vz * 0.11, k);
+          f.yaw = f.fromYaw + wrapAngle(yaw - f.fromYaw) * k;
+          raise = Math.sin(Math.PI * clamp(f.step)) * (0.035 + 0.12 * Math.min(0.5, off[s]));
+          if (f.step >= 1) f.step = -1;
+        }
+        hold = 1;
+      } else {
+        const phase = p.phase + s * 0.5;
+        const u = phase - Math.floor(phase);
+        f.step = -1;
+        if (u < duty)
+          hold = (1 - smooth(duty * 0.6, duty, u)) * (1 - smooth(0.2, 0.4, off[s]));
+        else f.on = false;
+      }
+
+      // Into his own frame, then towards whatever he's kicking or treading on.
+      const local = this.targets[s].copy(P[LEGS[s][2]]);
+      const y = local.y;
+      if (hold > 0) {
+        const dx = f.x - rx;
+        const dz = f.z - rz;
+        point.set(dx * cos - dz * sin, y + raise, dx * sin + dz * cos);
+        local.lerp(point, hold);
+        turned[s] = clamp(wrapAngle(f.yaw - yaw), -0.7, 0.7) * hold * (1 - grip.w);
+      }
+      if (grip.w > 0) {
+        const dx = grip.x - rx;
+        const dz = grip.z - rz;
+        point.set(dx * cos - dz * sin, grip.y - height, dx * sin + dz * cos);
+        local.lerp(point, grip.w);
+        // Wherever it ends up, that's where the foot comes down.
+        f.on = false;
+      }
+      reach[s] = Math.max(hold, grip.w);
+      if (reach[s] > 0 && !airborne) {
+        const hip = P[LEGS[s][0]];
+        const flat = Math.hypot(local.x - hip.x, local.z - hip.z);
+        const leg = this.legLength() * 0.995;
+        const drop = hip.y - local.y - Math.sqrt(Math.max(0, leg * leg - flat * flat));
+        sink = Math.max(sink, Math.min(0.13, drop * reach[s]));
+      }
+      grip.w = 0;
+    });
+    for (const s of [LEFT, RIGHT] as const) {
+      if (reach[s] <= 0 && sink <= 0) continue;
+      // Feet stay on the grass while the hips come down.
+      this.targets[s].y += sink;
+      this.bend(s, this.targets[s]);
+      if (turned[s]) {
+        swing.setFromAxisAngle(UP, turned[s]);
+        const [, , foot, toe] = LEGS[s];
+        Q[foot].premultiply(swing);
+        Q[toe].premultiply(swing);
+      }
+      this.follow(LEGS[s][3]);
+    }
+    this.ankles.forEach((ankle, s) => {
+      const a = P[LEGS[s][2]];
+      ankle.set(rx + a.x * cos + a.z * sin, a.y + height - sink, rz - a.x * sin + a.z * cos);
+    });
+    return sink;
+  }
+
+  private targets = [new THREE.Vector3(), new THREE.Vector3()];
+  private legLength() {
+    return this.fit.offset[B.ShinL].length() + this.fit.offset[B.FootL].length();
+  }
+
+  /** Bends hip and knee so the ankle lands on `to`, keeping the knee's direction. */
+  private bend(side: Side, to: THREE.Vector3) {
+    const [thigh, shin, foot] = LEGS[side];
+    const hip = P[thigh];
+    const upper = this.fit.offset[shin].length();
+    const under = this.fit.offset[foot].length();
+    dir.subVectors(to, hip);
+    const d = clamp(dir.length(), Math.abs(upper - under) + 0.05, (upper + under) * 0.999);
+    dir.normalize();
+    pole.set(0, 0, 0.03).applyQuaternion(Q[B.Hips]).add(P[shin]).sub(hip);
+    pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+    const along = (upper * upper + d * d - under * under) / (2 * d);
+    const out = Math.sqrt(Math.max(0, upper * upper - along * along));
+    bent.copy(hip).addScaledVector(dir, along).addScaledVector(pole, out);
+    goal.copy(hip).addScaledVector(dir, d);
+    was.subVectors(P[shin], hip).normalize();
+    point.subVectors(bent, hip).normalize();
+    Q[thigh].premultiply(swing.setFromUnitVectors(was, point));
+    was.subVectors(P[foot], P[shin]).normalize();
+    point.subVectors(goal, bent).normalize();
+    Q[shin].premultiply(swing.setFromUnitVectors(was, point));
+    P[shin].copy(bent);
+    P[foot].copy(goal);
+  }
+
+  /** `stiff` skips the springs, for a keeper whose hands must be where he puts them. */
+  apply(p: Pose, dt = 0, stiff = false) {
+    this.soften(p, stiff ? 0 : dt);
     this.solve(p);
     const standing = -Math.min(this.lowL, this.lowR);
     let bounce = standing;
@@ -315,8 +599,10 @@ export class Player {
         );
       bounce = p.walk * at(0) + p.jog * at(1) + p.sprint * at(2);
     }
-    const height =
+    let height =
       lerp(lerp(bounce, standing, clamp(p.plant)), p.floor, p.down) + p.lift;
+    height -= this.ground(p, height, dt);
+    this.loose = false;
 
     const out = this.skeleton.boneMatrices as Float32Array;
     const { joints } = this.model;

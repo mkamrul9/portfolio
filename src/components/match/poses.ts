@@ -97,6 +97,20 @@ export function blend(pose: Pose, over: Partial<Pose>, k: number): Pose {
   return pose;
 }
 
+const LEG_JOINTS = new Set<string>(
+  ["hip", "knee", "splay", "ankle", "flat", "turn"].flatMap((j) => [`${j}L`, `${j}R`]),
+).add("plant");
+/** Like blend, but moving legs keep running: only the upper body takes the stance. */
+export function carry(pose: Pose, over: Partial<Pose>, k: number, speed: number): Pose {
+  if (k <= 0) return pose;
+  const still = 1 - smooth(0.7, 1.7, speed);
+  for (const key in over) {
+    const name = key as keyof Pose;
+    pose[name] = lerp(pose[name], over[name]!, LEG_JOINTS.has(key) ? k * still : k);
+  }
+  return pose;
+}
+
 /* ---------- Gait: one leg's joints through a cycle, from foot strike ---------- */
 
 const rad = Math.PI / 180;
@@ -141,7 +155,7 @@ export const GAITS: Gait[] = [
     twist: 9,
     tilt: 3.5,
     lean: 6,
-    duty: 0.38,
+    duty: 0.36,
     hop: 0.04,
   },
   {
@@ -155,7 +169,7 @@ export const GAITS: Gait[] = [
     twist: 13,
     tilt: 4,
     lean: 12,
-    duty: 0.3,
+    duty: 0.25,
     hop: 0.065,
   },
 ];
@@ -178,6 +192,32 @@ function cycle(keys: number[], phase: number) {
   );
 }
 
+/** How one particular person carries himself. */
+export type Style = {
+  /** Arm swing, 1 is average. */
+  arm: number;
+  /** Elbows held away from the body. */
+  out: number;
+  elbow: number;
+  lean: number;
+  /** Heel lift behind him, 1 is average. */
+  heel: number;
+  /** Roll of the shoulders and hips, 1 is average. */
+  roll: number;
+};
+export const PLAIN: Style = { arm: 1, out: 0.03, elbow: 0, lean: 0, heel: 1, roll: 1 };
+export function randomStyle(): Style {
+  const vary = (by: number) => (Math.random() + Math.random() - 1) * by;
+  return {
+    arm: 1 + vary(0.28),
+    out: 0.05 + vary(0.1),
+    elbow: vary(0.35),
+    lean: vary(0.07),
+    heel: 1 + vary(0.16),
+    roll: 1 + vary(0.45),
+  };
+}
+
 function gaitPose(phase: number, gait: Gait): Partial<Pose> {
   const other = phase + 0.5;
   const swing = Math.cos((phase + 0.08) * Math.PI * 2);
@@ -197,10 +237,11 @@ function gaitPose(phase: number, gait: Gait): Partial<Pose> {
     turnR: 0.05,
     armL: (gait.armMid - gait.arm * swing) * rad,
     armR: (gait.armMid + gait.arm * swing) * rad,
-    outL: 0.16,
-    outR: 0.16,
-    elbowL: (gait.elbow - 14 * swing) * rad,
-    elbowR: (gait.elbow + 14 * swing) * rad,
+    outL: (10 + 5 * swing) * rad,
+    outR: (10 - 5 * swing) * rad,
+    // The arm opens behind him and folds as it comes through.
+    elbowL: (gait.elbow - 20 * swing) * rad,
+    elbowR: (gait.elbow + 20 * swing) * rad,
     hipYaw: -gait.yaw * swing * rad,
     twist: gait.twist * swing * rad,
     hipTilt: gait.tilt * stance * rad,
@@ -210,11 +251,19 @@ function gaitPose(phase: number, gait: Gait): Partial<Pose> {
   };
 }
 
-/** Standing, walking, jogging or sprinting, depending on speed in m/s. */
-export function move(phase: number, speed: number): Pose {
+/**
+ * Standing, walking, jogging or sprinting, depending on speed in m/s.
+ * `way` is the direction he's moving in, measured from the way he's facing
+ * (positive to his left), so he can shuffle sideways and backpedal.
+ */
+export function move(phase: number, speed: number, way = 0, style = PLAIN): Pose {
   const pose = rest();
   const v = Math.abs(speed);
-  const going = smooth(0.12, 1.1, v);
+  pose.lean += style.lean;
+  pose.outL += style.out;
+  pose.outR += style.out;
+  // Slower than a walk he just takes steps, one foot at a time.
+  const going = smooth(0.8, 1.5, v);
   if (going <= 0) return pose;
   const sprint = smooth(3.4, 7, v);
   const jog = smooth(1.5, 3.1, v) * (1 - sprint);
@@ -228,8 +277,36 @@ export function move(phase: number, speed: number): Pose {
       mixed[name] = (mixed[name] ?? 0) + part[name]! * weight;
     }
   });
+  mixed.armL! *= style.arm;
+  mixed.armR! *= style.arm;
+  mixed.outL! += style.out;
+  mixed.outR! += style.out;
+  mixed.elbowL! += style.elbow;
+  mixed.elbowR! += style.elbow;
+  mixed.lean! += style.lean;
+  mixed.hipTilt! *= style.roll;
+  mixed.side! *= style.roll;
+  mixed.twist! *= style.roll;
+  mixed.kneeL! *= lerp(1, style.heel, smooth(0.8, 1.4, mixed.kneeL!));
+  mixed.kneeR! *= lerp(1, style.heel, smooth(0.8, 1.4, mixed.kneeR!));
+  if (Math.abs(way) > 0.12) {
+    // Legs swing along the way he's travelling, not the way he's facing.
+    const ahead = Math.cos(way);
+    const across = Math.sin(way);
+    const mid = (mixed.hipL! + mixed.hipR!) / 2;
+    const l = mixed.hipL! - mid;
+    const r = mixed.hipR! - mid;
+    mixed.hipL = mid + l * ahead + 0.12 * Math.abs(across);
+    mixed.hipR = mid + r * ahead + 0.12 * Math.abs(across);
+    mixed.splayL! += Math.max(-0.14, l * across * 0.75) + 0.08 * Math.abs(across);
+    mixed.splayR! += Math.max(-0.14, -r * across * 0.75) + 0.08 * Math.abs(across);
+    mixed.lean = mixed.lean! * Math.max(0.2, ahead) + 0.12 * (1 - Math.max(0, ahead));
+    mixed.outL! += 0.22 * (1 - ahead);
+    mixed.outR! += 0.22 * (1 - ahead);
+    mixed.hipYaw! *= Math.max(0, ahead);
+  }
   blend(pose, mixed, going);
-  pose.plant = 1 - smooth(1.5, 2.4, v);
+  pose.plant = 1 - smooth(1.2, 1.9, v);
   pose.phase = phase;
   pose.walk = walk;
   pose.jog = jog;
@@ -309,6 +386,27 @@ export const SLIDE: Partial<Pose> = {
   floor: 0.17,
   plant: 1,
 };
+/** The instant his legs are taken: they go, and the rest of him keeps coming. */
+export const TRIPPED: Partial<Pose> = {
+  pitch: 0.55,
+  hipL: -0.55,
+  kneeL: 1.55,
+  hipR: -0.15,
+  kneeR: 1.05,
+  flatL: 0,
+  flatR: 0,
+  ankleL: -0.4,
+  ankleR: -0.4,
+  lean: 0.35,
+  armL: 1.7,
+  armR: 1.25,
+  outL: 0.9,
+  outR: 1.05,
+  elbowL: 0.5,
+  elbowR: 0.6,
+  nod: -0.3,
+  plant: 1,
+};
 export const TUMBLE: Partial<Pose> = {
   pitch: 1.3,
   roll: 0.15,
@@ -356,6 +454,63 @@ export const SAT: Partial<Pose> = {
   down: 1,
   floor: 0.14,
   plant: 1,
+};
+/** Sitting there holding the shin that took the kick. */
+export const HURT: Partial<Pose> = {
+  ...SAT,
+  pitch: -0.12,
+  hipR: 1.45,
+  kneeR: 1.75,
+  hipL: 0.95,
+  kneeL: 0.9,
+  lean: 0.72,
+  armL: 1.05,
+  armR: 0.95,
+  outL: 0.05,
+  outR: 0.12,
+  elbowL: 0.75,
+  elbowR: 0.55,
+  nod: 0.45,
+};
+/** Knees soft, weight forward: anybody near the ball. */
+export const ALERT: Partial<Pose> = {
+  hipL: 0.4,
+  hipR: 0.36,
+  kneeL: 0.62,
+  kneeR: 0.6,
+  splayL: 0.2,
+  splayR: 0.2,
+  lean: 0.3,
+  outL: 0.34,
+  outR: 0.34,
+  elbowL: 0.85,
+  elbowR: 0.8,
+  nod: -0.08,
+};
+/** Body between man and ball, arm out to feel for him. */
+export const SHIELD: Partial<Pose> = {
+  hipL: 0.36,
+  kneeL: 0.56,
+  splayL: 0.2,
+  lean: 0.24,
+  hipYaw: 0.12,
+  outL: 0.72,
+  outR: 0.72,
+  armL: 0.05,
+  armR: -0.05,
+  elbowL: 0.75,
+  elbowR: 0.7,
+  plant: 1,
+};
+/** Both arms up at the referee. */
+export const APPEAL: Partial<Pose> = {
+  outL: 2.2,
+  outR: 2.2,
+  armL: 0.3,
+  armR: 0.3,
+  elbowL: 0.35,
+  elbowR: 0.35,
+  nod: -0.12,
 };
 export const LUNGE: Partial<Pose> = {
   hipR: 1.05,
