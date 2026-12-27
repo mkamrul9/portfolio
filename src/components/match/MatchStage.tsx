@@ -272,7 +272,8 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     }
 
     /** Hands the match to whoever draws it from here on, mid-move if need be. */
-    const take = (next: Stage, from = 0) => {
+    const take = (next: Stage) => {
+      const from = stage?.time() ?? 0;
       stage?.stop();
       stage = next;
       stage.setChapter(chapter);
@@ -284,16 +285,16 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       viewWatch.observe(view);
     };
     /* The pen drawing keeps going without the stadium. */
+    const made: Stage[] = [];
     let sketch: Stage | null = null;
     let lost = false;
     const onLost = () => {
       lost = true;
-      const from = stage?.time() ?? 0;
       delete story.dataset.ready;
       story.dataset.flat = "";
       if (sketch && stage !== sketch) {
         sketch.setNight(isNight());
-        take(sketch, from);
+        take(sketch);
       }
     };
     view.addEventListener("webglcontextlost", onLost);
@@ -348,7 +349,8 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       .then(({ createBoard }) => {
         if (gone) return;
         sketch = createBoard(board.current!, { ...show, night: isNight(), reduced: still });
-        if (!stage || lost) take(sketch, stage?.time());
+        made.push(sketch);
+        if (!stage || lost) take(sketch);
       })
       .catch((error) => console.warn("The drawing board got lost:", error));
     (async () => {
@@ -368,8 +370,9 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
           reduced: still,
         });
         if (gone) return built.dispose();
+        made.push(built);
         if (lost) return;
-        take(built, stage?.time());
+        take(built);
         story.dataset.ready = "";
       } catch (error) {
         // No WebGL: the drawing plays on.
@@ -398,8 +401,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       view.removeEventListener("pointermove", onMove);
       html.removeAttribute("data-past-match");
       view.removeEventListener("webglcontextlost", onLost);
-      stage?.dispose();
-      sketch?.dispose();
+      for (const each of made) each.dispose();
     };
   }, []);
 

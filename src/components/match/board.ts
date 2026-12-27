@@ -472,6 +472,7 @@ export function createBoard(
 
     /* The penalty */
     const last = t >= CUTS[2];
+    if (!last) shot = null;
     let mine: Vec2 = hero;
     if (last) {
       goalie.x = GOAL_LINE - 0.35;
