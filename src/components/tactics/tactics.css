@@ -163,35 +163,47 @@
   justify-items: center;
   text-align: center;
 }
-/* A moulded seat: tall back, and a lip to sit on. */
+/* A leather seat: headrest above the collar, a cushion to sit on. */
 .seat {
   position: relative;
-  display: grid;
-  justify-items: center;
-  width: calc(100% - 8px);
-  max-width: 104px;
-  aspect-ratio: 5 / 6;
-  border-radius: 40% 40% 10px 10px / 30% 30% 8px 8px;
-  background: linear-gradient(90deg, #0003, #fff2 22% 70%, #0003), #dfe4ea;
+  width: calc(100% - 14px);
+  max-width: 100px;
+  aspect-ratio: 20 / 27;
+  border-radius: 24% 24% 8px 8px / 16% 16% 6px 6px;
+  background:
+    linear-gradient(90deg, #0009, #0000 20% 80%, #0009),
+    linear-gradient(#66718c, #39435a 24%, #1d2436);
+  box-shadow: inset 0 2px 0 #ffffff59, 0 0 0 2px #0a1226;
+}
+.seat::before {
+  content: "";
+  position: absolute;
+  inset: 5% 22% auto;
+  height: 10%;
+  border-radius: 6px;
+  background: linear-gradient(#ffdf7d, #e3ac1c);
+  box-shadow: 0 2px 3px #0006;
 }
 .seat::after {
   content: "";
   position: absolute;
-  inset: auto -3px -7px;
+  inset: auto -5px -9px;
   height: 17%;
-  border-radius: 7px 7px 12px 12px;
-  background: linear-gradient(#fff, #b7c0cc);
-  box-shadow: 0 7px 9px -3px #000b;
+  border-radius: 9px 9px 14px 14px;
+  background: linear-gradient(#7d89a6, #465069 30%, #1f273a);
+  box-shadow: inset 0 2px 0 #ffffff66, 0 8px 10px -2px #000c;
 }
 .seat-shirt {
-  position: relative;
+  position: absolute;
+  top: 19%;
+  left: -3%;
   display: grid;
   place-items: center;
-  width: 104%;
-  margin-top: -5%;
+  width: 106%;
   aspect-ratio: 300 / 327;
-  padding-top: 8%;
+  padding-top: 9%;
   background: url(/clubs/kit.webp) center / contain no-repeat;
+  filter: drop-shadow(0 4px 4px #0007);
   font: 800 23px/1 var(--display);
   transition: transform 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
@@ -200,14 +212,21 @@
   transform: translateY(-13%) rotate(-3deg);
 }
 .dugout b {
-  align-self: stretch;
+  position: relative;
   width: 100%;
-  margin-top: 6px;
-  padding: 13px 3px 15px;
-  background: #050d20;
+  margin-top: 9px;
+  padding: 14px 2px 16px;
   font-weight: 700;
   font-size: 15px;
   line-height: 1.2;
+}
+/* The step they rest their boots on, wall to wall. */
+.dugout li:first-child b::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -100vw -100vh;
+  background: #050d20;
 }
 @media (max-width: 1000px) {
   .dugouts {

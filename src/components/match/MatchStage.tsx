@@ -276,6 +276,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       const from = stage?.time() ?? 0;
       stage?.stop();
       stage = next;
+      stage.setNight(isNight());
       stage.setChapter(chapter);
       if (!still) stage.wake();
       if (from > 0) stage.jump(from);
@@ -292,10 +293,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       lost = true;
       delete story.dataset.ready;
       story.dataset.flat = "";
-      if (sketch && stage !== sketch) {
-        sketch.setNight(isNight());
-        take(sketch);
-      }
+      if (sketch && stage !== sketch) take(sketch);
     };
     view.addEventListener("webglcontextlost", onLost);
 
@@ -354,6 +352,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       })
       .catch((error) => console.warn("The drawing board got lost:", error));
     (async () => {
+      let ready = false;
       try {
         const [{ createStage }] = await Promise.all([
           import("./stage"),
@@ -366,12 +365,17 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         if (gone) return;
         const built = await createStage(view, {
           ...show,
+          // The clock on the wall isn't his until he's out there.
+          onTick: (time, ball, dots) => {
+            if (ready) tick(time, ball, dots);
+          },
           night: isNight(),
           reduced: still,
         });
         if (gone) return built.dispose();
         made.push(built);
         if (lost) return;
+        ready = true;
         take(built);
         story.dataset.ready = "";
       } catch (error) {

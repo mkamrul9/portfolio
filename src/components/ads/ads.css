@@ -725,6 +725,31 @@
     padding-inline: 12px;
   }
 }
+/* A laptop with a short screen */
+@media (min-width: 761px) and (max-height: 700px) {
+  .ad:not(.ad-hero) .ad-slogan {
+    margin-top: 12px;
+    font-size: clamp(34px, min(4.7cqw, 8.4cqh), 82px);
+  }
+  .ad-line {
+    margin-top: 14px;
+    font-size: 17px;
+  }
+  .ad-only {
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .ad-only li {
+    font-size: 17px;
+  }
+  .ad-tech {
+    margin-top: 12px;
+    font-size: 15px;
+  }
+  .ad-links {
+    margin-top: 16px;
+  }
+}
 @media (max-width: 760px) and (max-height: 700px) {
   .ad-slogan,
   .ad-hero .ad-slogan {
