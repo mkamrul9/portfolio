@@ -23,7 +23,9 @@ const HIT = [1150, 92];
 const net = (() => {
   const pull = (x: number, y: number) => {
     const [dx, dy] = [HIT[0] - x, HIT[1] - y];
-    const k = 0.46 * Math.exp(-(dx * dx + dy * dy) / 9800);
+    // It gives least where it's tied to the bar and the post.
+    const slack = Math.min(1, y / 80, Math.max(0, 1280 - x) / 90);
+    const k = 0.46 * slack * Math.exp(-(dx * dx + dy * dy) / 9800);
     return `${Math.round(x + dx * k)} ${Math.round(y + dy * k)}`;
   };
   let d = "";

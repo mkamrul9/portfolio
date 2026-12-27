@@ -11,8 +11,8 @@ const eleven = [
   { name: "TypeScript", number: 10, x: 50, y: 54 },
   { name: "Python", number: 6, x: 74, y: 48 },
   { name: "NestJS", number: 3, x: 14, y: 72 },
-  { name: "RabbitMQ", number: 4, x: 37, y: 78 },
-  { name: "LLMs and RAG", number: 5, x: 63, y: 78 },
+  { name: "RabbitMQ", number: 4, x: 36, y: 78 },
+  { name: "LLMs and RAG", number: 5, x: 65, y: 78 },
   { name: "FastAPI", number: 2, x: 86, y: 72 },
   { name: "PostgreSQL", number: 1, x: 50, y: 97 },
 ];

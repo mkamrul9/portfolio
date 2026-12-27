@@ -443,19 +443,20 @@ export function buildStadium(font: string, spacing: number) {
   const crowd = stands(group, spacing);
   const lights = floodlights(group);
   const training = cones(group);
+  // Sized and placed so the whole word is on screen when he stops, on a phone too.
   const paint = [
-    pitchPaint(group, font, "Ishwardi", -30, -18.8, 7, 62, CUTS[0], CUTS[1]),
+    pitchPaint(group, font, "Ishwardi", -30, -18.8, 7, 62, CUTS[0], 7.1),
     pitchPaint(group, font, "Pabna", -26, -8.8, 4.6, 92, 9, 13.4),
     pitchPaint(group, font, "Padma", -14.5, -10.8, 4.6, 94, 10.1, 13.4),
-    pitchPaint(group, font, "Rajshahi", -9, -23.4, 4.6, 104, 11.4, 14.2),
-    pitchPaint(group, font, "RUET", -3.3, -15.7, 4.6, 110, 15.2, 17.4),
-    pitchPaint(group, font, "PyTorch", 3.7, -6.7, 4.6, 90, 18.6, 20.8),
-    pitchPaint(group, font, "MSc", 11, 1.9, 4.6, 70, 22, 24.2),
-    pitchPaint(group, font, "scale", 14, 6.4, 4.6, 140, 25.4, 27.6),
-    pitchPaint(group, font, "speed", 20, 13.4, 4.6, 154, 28.8, 31),
-    pitchPaint(group, font, "secure", 27.5, 25.1, 4.6, 94, 32.2, 34.2),
-    pitchPaint(group, font, "Hong Kong", 36, -15.4, 9, 101, 35.8, 39.6),
-    pitchPaint(group, font, "1 Dec", 6.2, -5.6, 5, 42, 43.4, 46.4),
+    pitchPaint(group, font, "Rajshahi", -6.98, -23.89, 2.77, 114, 11.4, 14.2),
+    pitchPaint(group, font, "RUET", -1.13, -16.04, 3.47, 119, 15.2, 17.4),
+    pitchPaint(group, font, "PyTorch", 5.65, -7.82, 2.93, 98, 18.6, 20.8),
+    pitchPaint(group, font, "MSc", 12.24, 0.49, 3.91, 83, 22, 24.2),
+    pitchPaint(group, font, "scale", 15.39, 7.42, 4.04, 151, 25.4, 27.6),
+    pitchPaint(group, font, "speed", 21.64, 14.78, 3.56, 161, 28.8, 31),
+    pitchPaint(group, font, "secure", 29.4, 24.45, 3.44, 103, 32.2, 34.2),
+    pitchPaint(group, font, "Hong Kong", 36, -15.4, 9, 101, 35.8, 38.2),
+    pitchPaint(group, font, "1 Dec", 10.77, -3.53, 3.1, 38, 43.8, 46.6),
   ];
   // Nothing here moves except the net, the crowd's shader and the paint.
   group.updateMatrixWorld(true);

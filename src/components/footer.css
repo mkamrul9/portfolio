@@ -74,14 +74,14 @@
   width: 100%;
   height: 100%;
   fill: none;
-  stroke: var(--line);
-  stroke-width: 1.6;
+  stroke: var(--chalk);
+  stroke-width: 1.3;
 }
 /* Eleven letters and a space, from post to post. */
 .footer-name {
   position: relative;
   margin: 0;
-  font: 800 13.3cqw / 0.74 var(--display);
+  font: 800 16.2cqw / 0.74 var(--display);
   letter-spacing: -0.05em;
   text-align: center;
   white-space: nowrap;

@@ -165,7 +165,10 @@
 }
 /* A case study opens with less to say, so it says it louder. */
 .ad-hero .ad-slogan {
-  font-size: clamp(44px, 5.7cqw, 98px);
+  font-size: clamp(44px, 5.4cqw, 82px);
+}
+.ad-hero .ad-line {
+  max-width: 38ch;
 }
 .ad-links {
   display: flex;
@@ -484,7 +487,7 @@
   visibility: visible;
 }
 .ad-hero .ad-art {
-  --tall: min(100cqh, 61cqw);
+  --tall: min(94cqh, 52cqw);
   bottom: calc((100cqh - var(--tall)) / 2);
 }
 .ad-hero .ad-copy {
@@ -598,7 +601,7 @@
     height: 9px;
   }
   .ad-links {
-    gap: 2px 18px;
+    gap: 2px 15px;
     margin-top: 12px;
     font-size: 16px;
   }
@@ -696,5 +699,24 @@
   .ad *,
   .ad *::before {
     animation: none !important;
+  }
+}
+/* Small phones: keep the three links on one line and the words off the picture. */
+@media (max-width: 380px) {
+  .ad-links {
+    gap: 2px 11px;
+    font-size: 15px;
+  }
+  .ad-links .ad-button {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .ad-slogan,
+  .ad-hero .ad-slogan {
+    font-size: clamp(27px, 8cqw, 50px);
+  }
+  .ad-line {
+    font-size: 15px;
   }
 }
