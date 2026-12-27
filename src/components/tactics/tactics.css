@@ -1,0 +1,163 @@
+/* The line-up, laid out on a tilted pitch with the shirts standing on it. */
+.tactics {
+  display: grid;
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.5fr);
+  gap: 24px 40px;
+  align-items: center;
+  margin-top: 130px;
+}
+.tactics h2 {
+  font-size: clamp(38px, 4.6vw, 70px);
+  line-height: 0.92;
+}
+.tactics-notes p {
+  margin-top: 24px;
+  max-width: 36ch;
+}
+.tactics-notes p + .quiet-link {
+  margin-right: 22px;
+}
+.tactics-notes > p:nth-of-type(2) {
+  margin-top: 30px;
+  font-weight: 700;
+}
+.tactics-view {
+  --tilt: 47deg;
+  container-type: inline-size;
+  perspective: 1500px;
+  perspective-origin: 50% 0;
+}
+.tactics-board {
+  position: relative;
+  width: 84%;
+  aspect-ratio: 400 / 520;
+  margin: -13cqw auto -17cqw;
+  transform: rotateX(var(--tilt));
+  transform-style: preserve-3d;
+  background: repeating-linear-gradient(
+    color-mix(in srgb, var(--ground) 88%, #fff) 0 10%,
+    color-mix(in srgb, var(--ground) 95%, #fff) 10% 20%
+  );
+  box-shadow: 0 14px 0 var(--raised);
+}
+.tactics-board svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tactics-lines {
+  fill: none;
+  stroke: var(--chalk);
+  stroke-width: 2.5;
+}
+.tactics-move {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+}
+.tactics-ball {
+  fill: #fff;
+}
+.tactics-board ul {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.tactics-board li {
+  position: absolute;
+  display: grid;
+  justify-content: center;
+  justify-items: center;
+  width: 0;
+  font-weight: 700;
+  font-size: clamp(14px, 1.95cqw, 18px);
+  line-height: 1.25;
+  white-space: nowrap;
+  /* Up off the grass, facing you, standing on its spot */
+  transform: translateY(-100%) rotateX(calc(var(--tilt) * -1));
+  transform-origin: 50% 100%;
+  text-shadow: 0 1px 6px var(--raised);
+}
+.tactics-shirt {
+  display: grid;
+  place-items: center;
+  width: 12.5cqw;
+  aspect-ratio: 300 / 327;
+  padding-top: 1.4cqw;
+  background: center / contain no-repeat;
+  color: #f8f6ec;
+  font: 800 4.4cqw/1 var(--display);
+  font-stretch: 112%;
+  text-shadow: none;
+}
+.is-keeper .tactics-shirt {
+  color: #17200f;
+}
+/* The move is drawn as the board comes into view. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tactics-view {
+      view-timeline: --board;
+    }
+    .tactics-move {
+      animation: tactics-draw linear both;
+      animation-timeline: --board;
+      animation-range: entry 70% contain 60%;
+    }
+    @keyframes tactics-draw {
+      from {
+        stroke-dashoffset: 100;
+      }
+    }
+    .tactics-board li {
+      animation: tactics-stand linear both;
+      animation-timeline: --board;
+      animation-range: entry 15% entry 95%;
+    }
+    @keyframes tactics-stand {
+      from {
+        opacity: 0;
+        transform: translateY(-100%) rotateX(40deg);
+      }
+      45% {
+        opacity: 1;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tactics-ball {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .tactics {
+    grid-template-columns: 1fr;
+    margin-top: 100px;
+  }
+}
+@media (max-width: 700px) {
+  .tactics {
+    margin-top: 76px;
+  }
+  .tactics-view {
+    --tilt: 30deg;
+    margin-inline: calc(var(--gutter) * -0.5);
+  }
+  .tactics-board {
+    width: 94%;
+    margin: 0 auto -6cqw;
+  }
+  .tactics-shirt {
+    width: 15cqw;
+    font-size: 5.4cqw;
+    padding-top: 1.8cqw;
+  }
+  .tactics-board li {
+    font-size: 13.5px;
+  }
+}

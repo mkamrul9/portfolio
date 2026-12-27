@@ -1,0 +1,31 @@
+.wipe {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.wipe > i {
+  position: absolute;
+  inset-block: 0;
+  width: calc(12.5% + 1px);
+  background: #11502f;
+  transform: translateY(101%);
+}
+.wipe > i:nth-of-type(even) {
+  background: #0d4427;
+}
+:root[data-theme="dark"] .wipe > i {
+  background: #0a221e;
+}
+:root[data-theme="dark"] .wipe > i:nth-of-type(even) {
+  background: #071a17;
+}
+.wipe > svg {
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 32px);
+  top: calc(50% - 32px);
+  width: 64px;
+  transform: translateX(-60vw);
+}

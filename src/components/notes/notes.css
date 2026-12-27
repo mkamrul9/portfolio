@@ -1,0 +1,293 @@
+/* Notes are matchday programmes: one flat colour, a move in chalk, a big title. */
+.notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+.notes.is-shelf > .note:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+[data-tone] {
+  --paper: #2340d9;
+  --print: #f8f6ec;
+  --pass: #ffcf3f;
+}
+[data-tone="red"] {
+  --paper: #b9321a;
+}
+[data-tone="yellow"] {
+  --paper: #ffcf3f;
+  --print: #17200f;
+  --pass: #b9321a;
+}
+[data-tone="night"] {
+  --paper: #161b26;
+}
+.note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
+  padding: 34px;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--print);
+}
+.note .note-play {
+  margin: -34px -34px 0;
+  width: calc(100% + 68px);
+}
+.note :is(h2, h3) {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: clamp(30px, 3.4vw, 50px);
+}
+.note > p {
+  margin-top: 16px;
+  max-width: 46ch;
+}
+.note-facts {
+  display: flex;
+  gap: 24px;
+  margin-top: 22px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.note-play {
+  display: block;
+  height: auto;
+  fill: none;
+  stroke: var(--print);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.play-pitch {
+  stroke-width: 3;
+  opacity: 0.4;
+}
+.play-run {
+  stroke-dasharray: 3 15;
+}
+.play-pass {
+  stroke: var(--pass);
+  stroke-width: 7;
+}
+.play-us {
+  fill: var(--print);
+  stroke: none;
+}
+/* Pointing at one plays the pass again. */
+.note:hover .play-pass {
+  stroke-dasharray: 100;
+  animation: play-again 0.65s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+.note:hover .play-pass + .play-pass {
+  animation-delay: 0.5s;
+}
+@keyframes play-again {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+.note :is(h2, h3) {
+  text-decoration: underline;
+  text-decoration-color: #0000;
+  text-decoration-thickness: 4px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 0.2s;
+}
+.note:hover :is(h2, h3) {
+  text-decoration-color: var(--pass);
+}
+
+/* ---------- Reading one ---------- */
+
+.note-head {
+  position: relative;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--print);
+}
+.note-head .wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: min(640px, 82svh);
+  padding-block: 28px 56px;
+}
+.note-head .quiet-link {
+  text-decoration-color: currentColor;
+}
+.note-head .note-title {
+  position: relative;
+  margin: auto 0 0 -0.04em;
+  padding-top: 90px;
+  max-width: 14ch;
+  font: 800 clamp(42px, 7.2vw, 112px) / 0.92 var(--display);
+  font-stretch: 116%;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.note-head .note-lead {
+  position: relative;
+  margin-top: 24px;
+  max-width: 46ch;
+  font-size: 21px;
+  line-height: 1.45;
+}
+.note-head .note-play {
+  position: absolute;
+  right: max(0px, calc((100vw - var(--wide)) / 2 - 90px));
+  top: 0;
+  width: min(54%, 760px);
+  opacity: 0.9;
+}
+.article {
+  width: min(720px, calc(100% - var(--gutter) * 2));
+  margin-inline: auto;
+  padding-block: 64px 110px;
+}
+.article-content > :first-child {
+  margin-top: 0;
+}
+.article-content :is(h2, h3) {
+  margin: 56px 0 0;
+  font-size: clamp(27px, 3.1vw, 40px);
+}
+.article-content h3 {
+  margin-top: 40px;
+  font-size: clamp(21px, 2vw, 25px);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.article-content :is(p, ul, ol) {
+  margin-top: 20px;
+  font-size: 19px;
+  line-height: 1.7;
+}
+.article-content > p:first-child {
+  font-size: 23px;
+  line-height: 1.5;
+}
+.article-content :is(ul, ol) {
+  padding-left: 26px;
+}
+.article-content ul {
+  list-style: disc;
+}
+.article-content ol {
+  list-style: decimal;
+}
+.article-content li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+.article-content li + li {
+  margin-top: 8px;
+}
+.article-content a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.article-content blockquote {
+  margin: 44px 0 0 -0.03em;
+}
+.article-content blockquote p {
+  margin-top: 0;
+  font: 800 clamp(26px, 3.4vw, 40px) / 1.12 var(--display);
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+}
+.article-content code {
+  padding: 0.12em 0.36em;
+  background: var(--raised);
+  font: 0.88em/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.article-content pre {
+  margin: 32px 0 0;
+  padding: 24px 26px;
+  overflow-x: auto;
+  background: var(--raised);
+}
+.article-content pre code {
+  padding: 0;
+  background: none;
+  font-size: 15.5px;
+  line-height: 1.65;
+  overflow-wrap: normal;
+}
+.article-content img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+}
+.article-content hr {
+  margin: 52px 0 0;
+  border: 0;
+  border-top: 3px solid var(--chalk);
+}
+.article-content hr + :is(h2, h3) {
+  margin-top: 44px;
+}
+.article-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  margin-top: 60px;
+}
+
+@media (max-width: 760px) {
+  .notes {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .note {
+    min-height: 0;
+    padding: 24px;
+  }
+  .note .note-play {
+    margin: -24px -24px 0;
+    width: calc(100% + 48px);
+  }
+  .note-head .wrap {
+    min-height: 0;
+    padding-bottom: 36px;
+  }
+  .note-head .note-play {
+    position: static;
+    order: -1;
+    width: calc(100% + var(--gutter) * 2);
+    margin: -28px calc(var(--gutter) * -1) 0;
+  }
+  .note-head .quiet-link {
+    position: absolute;
+    top: 14px;
+  }
+  .note-head .note-title {
+    padding-top: 0;
+  }
+  .note-head .note-lead {
+    font-size: 18px;
+  }
+  .article {
+    padding-block: 40px 76px;
+  }
+  .article-content :is(p, ul, ol) {
+    font-size: 18px;
+  }
+  .article-content > p:first-child {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note:hover .play-pass {
+    animation: none;
+  }
+}
