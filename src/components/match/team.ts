@@ -65,6 +65,8 @@ export type Scene = {
   /** Where the ball sat before he dragged it away. */
   bait: readonly number[];
   eye: Vec2;
+  /** Where lens and runner will be in a moment, so nobody walks into shot. */
+  soon: { eye: Vec2; hero: Vec2 };
   settle: boolean;
   sees: (x: number, z: number) => boolean;
 };
@@ -174,15 +176,13 @@ export class Agent {
     else if (order) {
       [tx, tz] = order.at;
       hurry = order.kind === "press";
-      const clear = clearView(
-        tx,
-        tz,
-        eye,
-        hero,
-        order.kind === "press" ? 0.75 : 1.7,
-        order.kind === "press" ? 1.4 : 3.6,
-      );
-      if (clear) [tx, tz] = clear;
+      const [least, most] = order.kind === "press" ? [0.75, 1.4] : [1.9, 4.4];
+      for (const view of [scene.soon, scene]) {
+        const clear = clearView(tx, tz, view.eye, view.hero, least, most);
+        if (!clear) continue;
+        [tx, tz] = clear;
+        hurry = true;
+      }
     } else {
       [tx, tz] = this.slot(ball[0], ball[2], t);
       // Nobody holds his position to the centimetre.
@@ -198,11 +198,15 @@ export class Agent {
         tx = hero[0] + (gap > 0.1 ? ox / gap : 1) * ROOM;
         tz = hero[1] + (gap > 0.1 ? oz / gap : 0) * ROOM;
       }
-      const clear = clearView(tx, tz, eye, hero);
-      if (clear) [tx, tz] = clear;
+      const { soon } = scene;
+      for (const view of [soon, scene]) {
+        const clear = clearView(tx, tz, view.eye, view.hero, 1.9, 4.4);
+        if (clear) [tx, tz] = clear;
+      }
       hurry =
         Math.hypot(this.x - hero[0], this.z - hero[1]) < ROOM - 0.6 ||
-        !!clearView(this.x, this.z, eye, hero);
+        !!clearView(this.x, this.z, eye, hero) ||
+        !!clearView(this.x, this.z, soon.eye, soon.hero);
     }
 
     /* The nick: he commits, his boot lands where the ball was, he recovers. */
@@ -264,8 +268,11 @@ export class Agent {
     const way = speed > 0.5 ? wrapAngle(Math.atan2(this.vx, this.vz) - this.heading) : 0;
     this.phase += phaseStep(speed, dt);
     // A body right in front of the lens would black out the picture.
+    const toLens = Math.hypot(this.x - eye[0], this.z - eye[1]);
     this.player.root.visible =
-      scene.sees(this.x, this.z) && Math.hypot(this.x - eye[0], this.z - eye[1]) > 2.4;
+      scene.sees(this.x, this.z) &&
+      toLens > 2.4 &&
+      (!!job || toLens > 5 || !clearView(this.x, this.z, eye, hero, 0.8, 1.5));
     if (!this.player.root.visible) {
       this.player.settle();
       return;
@@ -326,6 +333,8 @@ export function readTheGame(blues: Agent[], reds: Agent[], scene: Scene) {
   const had = new Map(all.map((a) => [a, a.order]));
   for (const a of all) a.order = null;
   if (t < CUTS[1] || t >= CUTS[2]) return;
+  // The whistle's about to go: from here everyone leaves him some air.
+  if (t > TRIP_TIME - 0.5) return;
   const { team, at } = carrierAt(t);
   const onHero = at[0] === hero[0] && at[1] === hero[1];
   const [hunters, friends] = team === "blue" ? [reds, blues] : [blues, reds];
@@ -356,7 +365,8 @@ export function readTheGame(blues: Agent[], reds: Agent[], scene: Scene) {
   const lx = at[0] - eye[0];
   const lz = at[1] - eye[1];
   const length = Math.hypot(lx, lz) || 1;
-  const across = (x: number, z: number) => Math.abs((x * -lz + z * lx) / length);
+  const rightward = (x: number, z: number) => (x * -lz + z * lx) / length;
+  const across = (x: number, z: number) => Math.abs(rightward(x, z));
   const towards = (x: number, z: number) => (x * lx + z * lz) / length;
 
   const [presser] = pick(hunters, "press", 1);
@@ -381,7 +391,10 @@ export function readTheGame(blues: Agent[], reds: Agent[], scene: Scene) {
         const [x, z] = turned(facing + a);
         const walk = Math.hypot(dx - x * 1.45, dz - z * 1.45);
         const kept = old?.angle === a ? 0.8 : 0;
-        return across(x, z) * 1.6 + Math.min(0, towards(x, z) + 0.2) - walk * 0.3 + kept;
+        return across(x, z) * 1.3 +
+          // The words are on the left; the duel belongs on the right.
+          rightward(x, z) * 0.8 +
+          Math.min(0, towards(x, z) + 0.2) - walk * 0.3 + kept;
       };
       angle = [0.55, -0.55, 0.95, -0.95, 1.35, -1.35].reduce((best, a) =>
         score(a) > score(best) ? a : best,
@@ -598,8 +611,8 @@ export const REDS: { number: string; slot: Slot; jobs: Job[] }[] = [
         at: thiefAt,
         act: (pose, { t }) => {
           // The ball goes first, then he goes over the leg that took it.
-          const hit = TACKLE_TIME + 0.05;
-          blend(pose, TRIPPED, bump(t, hit, hit + 0.12, hit + 0.45) * 0.8);
+          const hit = TACKLE_TIME - 0.03;
+          blend(pose, TRIPPED, bump(t, hit, hit + 0.09, hit + 0.42) * 0.9);
           blend(pose, TUMBLE, smooth(hit + 0.08, hit + 0.45, t) * (1 - smooth(hit + 1.1, hit + 1.6, t)));
           pose.lift += 0.24 * bump(t, hit, hit + 0.18, hit + 0.4);
           blend(pose, SAT, smooth(hit + 1.1, hit + 1.7, t));

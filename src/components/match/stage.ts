@@ -188,6 +188,8 @@ export async function createStage(
     antialias: true,
     powerPreference: "high-performance",
   });
+  // Feathered hair edges let a little of the page through: make it dark, not green.
+  canvas.style.background = "#14100e";
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -734,6 +736,14 @@ export async function createStage(
   }
 
   /** The runner's side of the penalty: run-up, strike, reaction. */
+  /** Lens and runner a moment from now, within the same shot. */
+  function lookAhead(t: number, by: number): Scene["soon"] {
+    const next = CUTS.find((cut) => cut > t) ?? END;
+    const at = Math.min(t + by, next - 0.02);
+    const { position } = cameraAt(at);
+    return { eye: [position[0], position[2]], hero: heroAt(at) };
+  }
+
   function poseTaker(dt: number) {
     if (!shot) return;
     const s = shot.time;
@@ -923,6 +933,7 @@ export async function createStage(
         rested,
         bait,
         eye: lensAt,
+        soon: lookAhead(t, 0.95),
         settle: cutNow,
         sees: cutNow ? () => true : sees,
       };

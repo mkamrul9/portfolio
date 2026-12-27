@@ -419,7 +419,7 @@ export const TOUCHES: { t: number; side: 0 | 1 }[] = [];
   wait(HOLDS[10]);
   // He gets there first; the tackle gets there second.
   carry(50.1);
-  roll(51.7, [45.8, 0, 2.4], 0.8);
+  roll(51.7, [45.7, 0, 0.1], 0.8);
   cut(CUTS[2], [PENALTY_SPOT[0], 0, PENALTY_SPOT[1]]);
   wait(END + 60);
 }
