@@ -21,6 +21,7 @@ import {
   heroHeading,
   heroPhase,
   keepAway,
+  laneAt,
   lerp,
   smooth,
   velocityOf,
@@ -160,7 +161,7 @@ const KICK_OFF: Partial<Pose> = {
 };
 
 /** The match runs a touch under real speed, so it can be followed. */
-const PACE = 0.84;
+const PACE = 0.95;
 const HOLD_TRAPS = [2, 3, 4, 5, 6, 7, 8, 10];
 /** Seconds between touches when he keeps the ball up. */
 const JUGGLE = 0.62;
@@ -179,7 +180,8 @@ export async function createStage(
     onTick: (time: number, ball: Vec3, dots: () => Dot[]) => void;
   },
 ) {
-  const { font, reduced } = options;
+  const { font } = options;
+  let { reduced } = options;
   // Downloads while the graphics card starts up and the ground is built.
   const arriving = loadSquad();
   arriving.catch(() => {});
@@ -393,10 +395,10 @@ export async function createStage(
   const DUEL = [0, 1, 2, 3, 4, 5].map(defenderTime);
   /** Moments worth a second look, and how much they slow down. */
   const SLOW: [at: number, by: number][] = [
-    ...DUEL.slice(0, 5).map((at): [number, number] => [at - 0.05, 0.26]),
-    [DUEL[5] - 0.05, 0.46],
-    [TACKLE_TIME, 0.5],
-    [TRIP_TIME, 0.48],
+    ...DUEL.slice(0, 5).map((at): [number, number] => [at - 0.05, 0.2]),
+    [DUEL[5] - 0.05, 0.38],
+    [TACKLE_TIME, 0.42],
+    [TRIP_TIME, 0.4],
   ];
 
   /** Moves the tape towards the chapter the visitor is reading. */
@@ -937,6 +939,7 @@ export async function createStage(
         resting,
         rested,
         bait,
+        lane: resting > 0 ? [[b[0], b[2]]] : laneAt(t),
         eye: lensAt,
         soon: lookAhead(t, 0.95),
         settle: cutNow,
@@ -1168,6 +1171,13 @@ export async function createStage(
     /** True once the play has reached this chapter's hold. */
     settled: () => wipeTo === null && head === HOLDS[wanted],
     setNight,
+    /** From stills to a moving match, once somebody has asked to watch it. */
+    wake() {
+      if (!reduced) return;
+      reduced = false;
+      head = HOLDS[wanted];
+      cutNow = true;
+    },
     resize,
     start() {
       if (running) return;

@@ -30,15 +30,17 @@ On environments where Turbopack cannot spawn workers, use `npm run dev -- --webp
 - `src/data/campaigns.ts`: slogans, colours, and picture pieces of the project adverts (pictures in `public/campaigns/`).
 - `src/components/ads/`: the billboard and the adverts on it.
 - `src/data/experience.ts`: roles and dates; the club shirts are in `public/clubs/`.
+- `src/data/links.ts`: email, résumé, and profile links.
 - `src/content/posts/`: one Markdown file per note.
 - `src/components/match/MatchStory.tsx`: the words of each chapter.
-- `src/components/match/choreography.ts`: player, ball, and camera paths as pure functions of scroll.
+- `src/components/match/tape.ts`: player, ball, and camera paths as pure functions of match time.
+- `src/components/match/team.ts`: how everyone else on the pitch behaves.
 - `src/components/match/stage.ts`, `player.ts`, `stadium.ts`: the 3D scene.
 - `src/lib/theme.ts` and `src/components/ThemeToggle.tsx`: theme initialization and persistent controls.
 - `src/app/globals.css`: shared design and responsive layouts.
 - `public/projects/`: real project captures, shown in the case studies.
 
-Funding Panda, SkillBridge, and KanbanSync use screenshots from their public demo accounts. Kidraw uses its live product presentation; its workspace requires OAuth and does not offer a public demo login. StreamShare uses the actual interface from its published npm package, run locally for capture. ScoopCast uses a clearly labeled interface preview based on its original Studio source and theme, rather than presenting a reconstruction as a device screenshot.
+Funding Panda and KanbanSync use screenshots from their public demo accounts. Mystic’s come from its own documentation, with sample files. RepoChurn’s report is drawn as a terminal, with figures from Mystic’s git history. Kidraw uses its live product presentation; its workspace requires OAuth and does not offer a public demo login. StreamShare uses the actual interface from its published npm package, run locally for capture. ScoopCast uses a clearly labeled interface preview based on its original Studio source and theme, rather than presenting a reconstruction as a device screenshot.
 
 ## Writing a note
 

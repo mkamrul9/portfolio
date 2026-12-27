@@ -15,19 +15,34 @@ it("shows the requested experience and omits the removed roles", () => {
   expect(screen.getByText("Junior Software Engineer")).toBeInTheDocument();
   expect(screen.getByText("Aug 2026 — Nov 2026")).toBeInTheDocument();
   expect(screen.queryByText("Aug 2026 — Present")).not.toBeInTheDocument();
-  expect(
-    screen.getByRole("heading", { name: "OWASP Foundation" }),
-  ).toBeInTheDocument();
+  // Open source is a line of text, not a club.
+  expect(screen.queryByRole("heading", { name: /OWASP/ })).toBeNull();
+  expect(screen.getByText(/Three small pull requests/)).toBeInTheDocument();
   expect(
     screen.queryByText(/AlliedOne|Nerdbro|GenZSBD/),
   ).not.toBeInTheDocument();
 });
 
-it("keeps the requested three-dark, two-light balance for web project artwork", () => {
-  const web = projectData.filter((project) => project.preview === "website");
-  expect(web.filter((project) => project.artTheme === "dark")).toHaveLength(3);
-  expect(web.filter((project) => project.artTheme === "light")).toHaveLength(2);
-  expect(projectData.every((project) => project.lesson.length > 0)).toBe(true);
+it("puts TypeScript in the first eleven, and everyone else on the bench", () => {
+  render(<Experience />);
+  const names = (selector: string) =>
+    [...document.querySelectorAll(selector)].map((el) => el.textContent);
+  const eleven = names(".tactics-view b");
+  expect(eleven).toHaveLength(11);
+  expect(eleven).toContain("TypeScriptC");
+  for (const name of ["Python", "FastAPI", "NestJS", "RabbitMQ", "Agentic AI", "LLMs and RAG"])
+    expect(eleven).toContain(name);
+  expect(names(".bench b").some((name) => eleven.includes(name))).toBe(false);
+});
+
+it("gives every project three things of its own and a link to its code", () => {
+  const titles = projectData.flatMap((project) =>
+    project.features.map((feature) => feature.title),
+  );
+  expect(titles).toHaveLength(projectData.length * 3);
+  expect(new Set(titles).size).toBe(titles.length);
+  expect(projectData.every((project) => project.githubLink)).toBe(true);
+  expect(JSON.stringify(projectData)).not.toMatch(/SkillBridge/i);
 });
 
 it("keeps phone links out of the footer", () => {

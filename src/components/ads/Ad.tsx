@@ -32,36 +32,6 @@ function PandaEyes() {
   );
 }
 
-/** Someone's always kicking a ball across it. */
-function BridgeBall() {
-  return (
-    <svg className="bridge-ball" viewBox="0 0 960 1000">
-      <g>
-        <animateMotion
-          dur="11s"
-          repeatCount="indefinite"
-          path="M-1240 893L-640 830C-200 784 120 726 482 726s690 58 1100 120"
-        />
-        <g>
-          <animateTransform
-            attributeName="transform"
-            type="rotate"
-            from="0"
-            to="360"
-            dur="0.9s"
-            repeatCount="indefinite"
-          />
-          <circle r={16} fill="#fff" />
-          <path
-            fill="#17200f"
-            d="m0-7 6.700 4.900-2.600 7.800h-8.200l-2.600-7.800ZM-4-15.500h8l-4 3.500ZM14.600-6.500l1.200 7-3.800-3.300ZM10.500 12l-6.500 3.600 1.500-4.800ZM-10.500 12l5-1.200 1.500 4.800ZM-14.600-6.500l2.600 3.700-3.800 3.300Z"
-          />
-        </g>
-      </g>
-    </svg>
-  );
-}
-
 export function AdArt({
   campaign,
   eager = false,
@@ -106,7 +76,6 @@ export function AdArt({
           </div>
         );
       })}
-      {campaign.key === "skill" && <BridgeBall />}
     </div>
   );
 }
@@ -119,7 +88,7 @@ export default function Ad({
 }: {
   project: Project;
   campaign: Campaign;
-  /** The opening of a case study, rather than one ad among six. */
+  /** The opening of a case study, rather than one ad among many. */
   hero?: boolean;
   children: ReactNode;
 }) {
@@ -146,6 +115,13 @@ export default function Ad({
           ))}
         </p>
         <p className="ad-line">{project.description}</p>
+        {!hero && (
+          <ul className="ad-only">
+            {project.features.map(({ title }) => (
+              <li key={title}>{title}</li>
+            ))}
+          </ul>
+        )}
         <div className="ad-links">{children}</div>
       </div>
     </article>

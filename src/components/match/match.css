@@ -10,16 +10,25 @@
   height: 100vh;
   height: 100svh;
   overflow: hidden;
-  /* A plain pitch until the 3D one is ready, or if it never is. */
-  background:
-    radial-gradient(
-      circle at 68% 50%,
-      transparent 0 24vh,
-      var(--chalk) 24vh calc(24vh + 4px),
-      transparent calc(24vh + 4px)
-    ),
-    linear-gradient(90deg, transparent 68%, var(--chalk) 68% calc(68% + 4px), transparent 0),
-    repeating-linear-gradient(90deg, var(--ground) 0 11vw, var(--ground-2) 11vw 22vw);
+}
+/* The kick-off as a photograph: there at once, and there for good on a machine
+   that can't draw the match itself. */
+.match-poster {
+  position: absolute;
+  inset: 0;
+  background: var(--ground) url(/match/wide-day.webp) center / cover;
+}
+:root[data-theme="dark"] .match-poster {
+  background-image: url(/match/wide-night.webp);
+}
+@media (max-aspect-ratio: 95/100) {
+  .match-poster {
+    background-image: url(/match/tall-day.webp);
+    background-position: 50% 0;
+  }
+  :root[data-theme="dark"] .match-poster {
+    background-image: url(/match/tall-night.webp);
+  }
 }
 .match-canvas {
   position: absolute;
@@ -51,8 +60,11 @@
 .match-loading {
   position: absolute;
   right: max(var(--gutter), calc((100% - var(--wide)) / 2));
-  top: 50%;
+  top: calc(var(--header) + 16px);
+  padding: 7px 14px 8px;
+  background: var(--ground);
   font-weight: 600;
+  font-size: 15px;
   animation: waiting 1.6s ease-in-out infinite alternate;
 }
 .match:is([data-ready], [data-flat]) .match-loading {
@@ -60,7 +72,7 @@
 }
 @keyframes waiting {
   from {
-    opacity: 0.35;
+    opacity: 0.6;
   }
 }
 
@@ -134,12 +146,6 @@
   font: 800 16px/1 var(--display);
   font-variant-numeric: tabular-nums;
   text-align: center;
-}
-.chapter .lesson {
-  font-size: 16px;
-  margin-top: 14px;
-  padding-left: 16px;
-  border-left: 3px solid var(--chalk);
 }
 .chapter-actions {
   display: flex;
@@ -222,6 +228,14 @@
   color: #fff;
   transition: background 0.2s, color 0.2s;
 }
+.match-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 104px;
+  font-size: 16px;
+}
 .match-control:hover {
   background: #34402a;
 }
@@ -300,39 +314,44 @@
   }
   .match-shade {
     background:
-      linear-gradient(
-        0deg,
-        var(--ground) 30%,
-        color-mix(in srgb, var(--ground) 82%, transparent) 46%,
-        transparent 64%
-      ),
-      linear-gradient(color-mix(in srgb, var(--ground) 72%, transparent), transparent 110px);
+      linear-gradient(0deg, var(--ground) 94px, transparent 150px),
+      linear-gradient(color-mix(in srgb, var(--ground) 62%, transparent), transparent 96px);
   }
-  .match-loading {
-    top: 28%;
+  /* The words bring their own patch of plain grass, exactly as tall as they
+     are, so the rest of the screen belongs to the match. */
+  .chapter-copy::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -76px calc(var(--gutter) * -1) -8px;
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--ground) 80%, transparent) 72px,
+      var(--ground) 128px
+    );
+  }
+  .chapter-copy {
+    position: relative;
+    isolation: isolate;
   }
   .chapter h1 {
-    font-size: clamp(60px, 19vw, 130px);
+    font-size: clamp(50px, 15.5vw, 120px);
   }
   .chapter h2 {
-    font-size: clamp(34px, 9.4vw, 58px);
+    font-size: clamp(30px, 8.6vw, 54px);
   }
   .chapter p {
     font-size: 16px;
-    line-height: 1.5;
-    margin-top: 12px;
+    line-height: 1.45;
+    margin-top: 10px;
   }
   .chapter .lead {
-    font-size: 18px;
-    margin-top: 18px;
+    font-size: 17px;
+    margin-top: 14px;
   }
   .chapter .when {
     margin-bottom: 12px;
     font-size: 15px;
-  }
-  .chapter .lesson {
-    font-size: 15px;
-    margin-top: 10px;
   }
   .chapter-actions {
     margin-top: 18px;
@@ -344,9 +363,23 @@
     display: none;
   }
   .match-hud {
-    right: auto;
     left: var(--gutter);
+    right: var(--gutter);
     bottom: 20px;
+    justify-items: stretch;
+  }
+  .match-board {
+    height: 48px;
+    line-height: 48px;
+  }
+  .match-board .match-minute {
+    display: none;
+  }
+  .match-play {
+    flex: 1;
+  }
+  .match-next {
+    width: 52px;
   }
   .match-call {
     left: 50%;
@@ -354,21 +387,11 @@
   }
 }
 @media (max-height: 640px) and (min-width: 901px) {
-  .chapter .lesson,
   .match-radar {
     display: none;
   }
 }
-/* Short phones: the pitch still needs some room above the words. */
-@media (max-height: 700px) and (max-width: 900px) {
-  .chapter .lesson {
-    display: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .match-board .match-control:not(.match-next) {
-    display: none;
-  }
   .match-call,
   .match-loading {
     animation: none;

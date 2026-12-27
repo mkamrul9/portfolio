@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
-const email = "mdkamrulislam.dev@gmail.com";
+import { EMAIL as email } from "@/data/links";
 export default function Contact() {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">(
     "idle",

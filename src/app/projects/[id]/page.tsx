@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { SiGithub } from "react-icons/si";
+import { ArrowLeft } from "lucide-react";
 import Ad, { adColours } from "@/components/ads/Ad";
 import HeroDrift from "@/components/ads/HeroDrift";
 import NextAd from "@/components/ads/NextAd";
+import ProjectLinks from "@/components/ads/ProjectLinks";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { campaigns, plateFile } from "@/data/campaigns";
@@ -38,20 +38,7 @@ export default async function ProjectDetailsPage({ params }: Props) {
       <Navbar />
       <main id="main-content" className="case" style={adColours(campaign)}>
         <Ad project={project} campaign={campaign} hero>
-          <a
-            href={project.liveLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ad-button"
-          >
-            {project.liveLabel}
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </a>
-          {project.githubLink && (
-            <a href={project.githubLink} target="_blank" rel="noopener noreferrer">
-              <SiGithub size={16} aria-hidden="true" /> Source
-            </a>
-          )}
+          <ProjectLinks project={project} />
           <Link href="/#projects">
             <ArrowLeft size={16} aria-hidden="true" /> All projects
           </Link>
@@ -74,7 +61,7 @@ export default async function ProjectDetailsPage({ params }: Props) {
             </div>
           </dl>
           <section className="wrap case-what">
-            <h2>What it does</h2>
+            <h2>Only this one does</h2>
             {project.features.map((feature) => (
               <div key={feature.title} className="case-feature">
                 <h3>{feature.title}</h3>

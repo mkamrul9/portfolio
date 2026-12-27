@@ -96,7 +96,7 @@ const duelStart = (k: number) => HOLDS[2 + k];
 /** The moment the runner goes past defender k. */
 export const defenderTime = (k: number) => duelStart(k) + 1.72;
 /** Which side he goes: +1 is his left. */
-const SIDE = [1, -1, 1, -1, 1, -1];
+export const SIDE = [1, -1, 1, -1, 1, -1];
 /** The nutmeg needs the defender's legs on the ball's line. */
 const LANE = [0, 0, -0.42, 0, 0, 0];
 export const defenderSpot = (k: number): Vec2 =>
@@ -455,6 +455,20 @@ export function ballAt(t: number): Vec3 {
   return [lerp(s.a[0], s.b[0], k), BALL_RADIUS, lerp(s.a[2], s.b[2], k)];
 }
 
+/** Seconds between one point of `laneAt` and the next. */
+export const LANE_STEP = 0.15;
+/**
+ * The grass the ball is about to roll over, starting where it is now. Null
+ * wherever it's above everyone's knees.
+ */
+export function laneAt(t: number): (Vec2 | null)[] {
+  const last = shotAround(t)[1] - 0.01;
+  return Array.from({ length: 7 }, (_, i) => {
+    const [x, y, z] = ballAt(Math.min(last, t + i * LANE_STEP));
+    return y < 0.9 ? [x, z] : null;
+  });
+}
+
 /** Everything the runner strikes, for swinging the right leg on contact. */
 export const HERO_KICKS: { t: number; power: number; open: number }[] = [
   { t: 0.55, power: 0.55, open: 0.8 },
@@ -483,7 +497,7 @@ export function carrierAt(t: number): { team: "blue" | "red"; at: Vec2 } {
 
 /** Seconds between one attempt to nick the ball and the next. */
 export const DUEL_BEAT = 4.4;
-/** When in the beat the defender's boot arrives where the ball just was. */
+/** When in the beat the defender shows a boot, and gets nothing for it. */
 export const POKE = 1.85;
 /**
  * Play doesn't stop because you're reading. He keeps the ball under his studs

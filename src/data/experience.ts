@@ -6,7 +6,6 @@ export type Role = {
   description: string;
   /** Its shirt, in public/clubs. */
   shirt: string;
-  links?: { label: string; href: string }[];
 };
 
 export const experiences: Role[] = [
@@ -28,24 +27,11 @@ export const experiences: Role[] = [
       "Software engineering at a Hong Kong–based education technology company.",
     shirt: "sugar",
   },
-  {
-    company: "OWASP Foundation",
-    role: "Open Source Contributor",
-    type: "BLT / BLT Next",
-    period: "Feb 2026 — Present",
-    description:
-      "Public contributions to the Bug Logging Tool ecosystem, working with maintainers on fixes and functionality.",
-    shirt: "owasp",
-    links: [
-      { label: "BLT #6094", href: "https://github.com/OWASP-BLT/BLT/pull/6094" },
-      {
-        label: "BLT Next #117",
-        href: "https://github.com/OWASP-BLT/BLT-Next/pull/117",
-      },
-      {
-        label: "BLT Next #115",
-        href: "https://github.com/OWASP-BLT/BLT-Next/pull/115",
-      },
-    ],
-  },
 ];
+
+/** Small, and kept small on the page. */
+export const openSource = {
+  project: "OWASP BLT",
+  href: "https://github.com/OWASP/BLT",
+  pulls: ["BLT #6094", "BLT Next #115", "BLT Next #117"],
+};

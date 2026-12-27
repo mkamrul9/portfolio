@@ -5,23 +5,23 @@ export type Project = {
   image: string;
   imageAlt: string;
   imageSource: string;
-  preview: "website" | "native-preview";
-  color: string;
   description: string;
   focus: string;
-  artTheme: "dark" | "light";
   lessonTitle: string;
   lesson: string;
   techStack: string[];
-  liveLink: string;
-  liveLabel: string;
+  /** Left out when there's nowhere to try it but your own terminal. */
+  liveLink?: string;
+  liveLabel?: string;
   githubLink?: string;
   role: string;
+  /** What only this one does: the titles go on its advert. */
   features: { title: string; detail: string }[];
   challenges: string;
   futurePlans: string;
 };
 
+/** The adverts run in this order; `campaigns` follows it. */
 export const projectData: Project[] = [
   {
     id: 1,
@@ -31,12 +31,9 @@ export const projectData: Project[] = [
     imageAlt:
       "Funding Panda's real student dashboard with funding analytics and project status",
     imageSource: "Captured from the public student demo",
-    preview: "website",
-    color: "mint",
     description:
-      "Academic crowdfunding with secure payments, distinct user roles, and live funding updates.",
-    focus: "Secure payments, role-based access, and live funding updates.",
-    artTheme: "dark",
+      "Students pitch research and sponsors pay for it, on a crowdfunding site made for universities.",
+    focus: "Payments, roles, and money that has to add up.",
     lessonTitle: "Payments are workflows.",
     lesson:
       "Checkout, webhook events, and the funding record need to tell the same story.",
@@ -61,19 +58,19 @@ export const projectData: Project[] = [
     role: "Full-stack development",
     features: [
       {
-        title: "From idea to funding",
+        title: "Borrow lab equipment, not just money",
         detail:
-          "Students pitch projects; sponsors discover ideas, contribute funding, and follow progress.",
+          "Sponsors can lend hardware as well as fund a project. Claiming the last unit runs inside one database transaction, so two students can never get the same one.",
       },
       {
-        title: "Different roles, clear boundaries",
+        title: "A payment counts once Stripe confirms it",
         detail:
-          "Separate student, sponsor, and admin workflows backed by authentication and role-based access.",
+          "The browser saying “paid” isn’t enough. Funding totals only move when Stripe’s signed message reaches the backend.",
       },
       {
-        title: "Payments and live updates",
+        title: "Every project keeps a public diary",
         detail:
-          "Stripe payment integration and socket-driven funding updates connect the product experience to its backend.",
+          "Students post dated milestones with pictures, so sponsors see what their money did instead of asking.",
       },
     ],
     challenges:
@@ -89,12 +86,9 @@ export const projectData: Project[] = [
     imageAlt:
       "Kidraw's live homepage, with a handwritten notebook page beside a shared whiteboard",
     imageSource: "Captured from the live website",
-    preview: "website",
-    color: "lilac",
     description:
-      "Notebooks you can type or handwrite in, and an endless whiteboard to share live.",
+      "Notebooks you can type or handwrite in, next to a whiteboard that never runs out.",
     focus: "Canvas rendering, interaction design, and drawing performance.",
-    artTheme: "dark",
     lessonTitle: "Pixels have a budget.",
     lesson:
       "Drawing made pointer input and rendering cost part of the same design problem.",
@@ -105,19 +99,19 @@ export const projectData: Project[] = [
     role: "Frontend development",
     features: [
       {
-        title: "Type it or write it by hand",
+        title: "Type and handwrite on the same page",
         detail:
-          "Headings and checklists sit right next to pen strokes on the same page. PDFs can be imported, written on, and saved again.",
+          "Headings and checklists sit right next to pen strokes. PDFs can be brought in, written on, and saved again.",
       },
       {
-        title: "A whiteboard with no edges",
+        title: "Turns a sketch into React code",
         detail:
-          "Shapes, sticky notes, images, and arrows that stay connected, on an endless board where the line has to keep up with the hand.",
+          "Pick shapes on the board and export them as React and Tailwind. Diagrams go in and out as Mermaid, too.",
       },
       {
-        title: "Share a board, see the cursors",
+        title: "Lasso, frames and a fading laser pointer",
         detail:
-          "Everyone’s cursors and changes show as they happen. Work is saved as you go, and waits on the device if the connection drops.",
+          "Circle a messy group to select it, frame it, then present from the same board with a pointer that leaves a tail.",
       },
     ],
     challenges:
@@ -127,57 +121,52 @@ export const projectData: Project[] = [
   },
   {
     id: 3,
-    name: "SkillBridge",
-    category: "Full-stack · Education",
-    image: "/projects/skillbridge-light.jpg",
+    name: "Mystic",
+    category: "Full-stack · Private file sharing",
+    image: "/projects/mystic.jpg",
     imageAlt:
-      "SkillBridge's real student dashboard with bookings and learning activity",
-    imageSource: "Captured from the public student demo",
-    preview: "website",
-    color: "sand",
+      "Mystic's workspace with a whole project folder ready to send to a phone",
+    imageSource: "Captured from the app with sample files",
     description:
-      "Tutor discovery, session booking, and learning workflows for students and mentors.",
-    focus: "Authentication, access policies, and structured data fetching.",
-    artTheme: "light",
-    lessonTitle: "Roles shape the data model.",
+      "Send whole folders straight from one device to another. No account, and no copy on a server.",
+    focus: "Peer connections, recovery after failure, and encryption in the browser.",
+    lessonTitle: "Plan for the dropped line.",
     lesson:
-      "Learner, tutor, and admin workflows made access boundaries a first-class design decision.",
+      "A transfer that can only start again is broken on a bad connection. So both sides save where they got to, check it, and carry on from there.",
     techStack: [
-      "Next.js",
-      "TypeScript",
-      "PostgreSQL",
-      "Prisma",
+      "JavaScript",
+      "WebRTC",
+      "Web Crypto",
       "Node.js",
-      "Express",
-      "BetterAuth",
-      "TanStack Form",
-      "Tailwind CSS",
+      "PWA",
+      "Playwright",
+      "Docker",
     ],
-    liveLink: "https://skillbridge-frontend-phi.vercel.app/",
-    liveLabel: "Live website",
-    githubLink: "https://github.com/mkamrul9/SkillBridge-frontend",
+    liveLink: "https://mystic-hgyb.onrender.com",
+    liveLabel: "Open Mystic",
+    githubLink: "https://github.com/mkamrul9/mystic",
     role: "Full-stack development",
     features: [
       {
-        title: "Tutor discovery",
+        title: "Stops halfway? Sends only the rest",
         detail:
-          "Learners can explore tutors and find an option that fits their learning goals.",
+          "Reconnect and pick the same files. Mystic checks the part that arrived, then sends what’s missing.",
       },
       {
-        title: "Booking workflows",
+        title: "Both ends check every byte",
         detail:
-          "Session booking connects learner needs with a tutor's availability.",
+          "Sender and receiver each work out a SHA-256 fingerprint of the full file. The receipt shows whether they match.",
       },
       {
-        title: "Role-aware access",
+        title: "An encrypted library on your own disk",
         detail:
-          "Authentication and access policies support the different responsibilities of learners, tutors, and admins.",
+          "Received files can live in a folder you choose, locked with your passphrase, outside the browser’s own storage.",
       },
     ],
     challenges:
-      "Designing access rules that stayed understandable across different user roles, alongside predictable data fetching with the native Fetch API.",
+      "A browser tab can close, a phone can lock, and Wi-Fi drops. The hard part was picking up a half-sent folder safely: proving the saved part still matches the original before sending a single new byte.",
     futurePlans:
-      "Explore in-app video sessions and a certification workflow as the learning experience grows.",
+      "Make handing over a complete project, and recovering it later, even more straightforward on phones.",
   },
   {
     id: 4,
@@ -186,12 +175,9 @@ export const projectData: Project[] = [
     image: "/projects/kanbansync-board.jpg",
     imageAlt: "KanbanSync's real project interface showing its team task board",
     imageSource: "Captured from the public demo",
-    preview: "website",
-    color: "blue",
     description:
-      "Shared task boards with real-time updates. Built in a team of two.",
+      "A shared task board that shows a team’s work the moment it moves. Built by two of us.",
     focus: "Optimistic updates and keeping shared state consistent.",
-    artTheme: "dark",
     lessonTitle: "Instant is not always consistent.",
     lesson:
       "Optimistic updates need reconciliation so a server event does not apply the same change twice.",
@@ -211,19 +197,19 @@ export const projectData: Project[] = [
     role: "Full-stack development · Team of 2",
     features: [
       {
-        title: "Shared task boards",
+        title: "Columns that say when to stop",
         detail:
-          "Organize work into columns so a team can see what needs attention and what is moving forward.",
+          "Give a column a limit and it warns the team once more has been started than anyone can finish.",
       },
       {
-        title: "Real-time synchronization",
+        title: "Works out where tasks get stuck",
         detail:
-          "WebSocket updates keep connected clients informed when shared tasks change.",
+          "Lead time, cycle time and a cumulative flow diagram come straight from the board. Nobody fills in a report.",
       },
       {
-        title: "Responsive interactions",
+        title: "Leader, reviewer, member",
         detail:
-          "Optimistic UI updates make changes feel immediate while the server reconciles shared state.",
+          "One table decides who may move a card to done, change a priority or invite people, and every action checks it.",
       },
     ],
     challenges:
@@ -234,45 +220,81 @@ export const projectData: Project[] = [
   {
     id: 5,
     name: "StreamShare CLI",
-    category: "Developer tool · Open source",
+    category: "Command-line tool · Open source",
     image: "/projects/streamshare-interface.jpg",
     imageAlt:
       "StreamShare's actual browser interface for sharing files and receiving uploads",
     imageSource: "Captured locally from the published npm package",
-    preview: "website",
-    color: "peach",
     description:
-      "Zero-dependency file sharing and media streaming over local Wi-Fi.",
+      "One command, and every phone on your Wi-Fi can take files from your computer or send some back.",
     focus: "HTTP range requests, file streams, and cross-platform tooling.",
-    artTheme: "light",
     lessonTitle: "HTTP is more than JSON.",
     lesson:
       "Video seeking connects byte-range requests to file streams and partial responses.",
     techStack: ["Node.js", "HTTP", "File streams", "CLI"],
     liveLink: "https://www.npmjs.com/package/streamshare-cli",
-    liveLabel: "View on npm",
+    liveLabel: "Get it on npm",
+    githubLink: "https://github.com/mkamrul9/streamshare-cli",
     role: "CLI and web interface development",
     features: [
       {
-        title: "Two-way file transfer",
+        title: "Zero dependencies, only Node.js",
         detail:
-          "Share files from a computer and receive uploads through a browser on another device.",
+          "The server, the uploads and the page your phone sees are all built on Node’s own modules.",
       },
       {
-        title: "Seekable media streams",
+        title: "Skip through a film without downloading it",
         detail:
-          "HTTP range requests allow video playback and seeking without downloading an entire file first.",
+          "Your phone asks for the seconds it needs and gets just those, so a two-hour video opens at once.",
       },
       {
-        title: "Zero runtime dependencies",
+        title: "Scan a QR code and you’re in",
         detail:
-          "The published package uses standard Node.js modules for its server, filesystem, and network handling.",
+          "It finds a free port, prints the address and shows a code to scan. Nothing to install on the phone.",
       },
     ],
     challenges:
       "Building file transfer and media streaming directly on Node.js primitives. Handling byte ranges and stream I/O made the relationship between HTTP and the filesystem tangible.",
     futurePlans:
       "Improve the transfer experience and continue refining the cross-platform CLI workflow.",
+  },
+  {
+    id: 7,
+    name: "RepoChurn CLI",
+    category: "Command-line tool · Open source",
+    image: "/projects/repochurn.jpg",
+    imageAlt: "RepoChurn's report on the Mystic repository, in a terminal",
+    imageSource: "RepoChurn’s report, with the figures from Mystic’s own git history",
+    description:
+      "Point it at a GitHub repository and it shows which files keep changing, and which ones only one person knows.",
+    focus: "API limits, batching requests, and turning history into a decision.",
+    lessonTitle: "History knows where it hurts.",
+    lesson:
+      "The file that changes every week and has a single author is where the next bug will come from. The commit log already says so.",
+    techStack: ["TypeScript", "Node.js", "GitHub API", "Commander", "CLI"],
+    githubLink: "https://github.com/mkamrul9/repochurn-cli",
+    role: "CLI development",
+    features: [
+      {
+        title: "Reads a repo without cloning it",
+        detail:
+          "Everything comes from GitHub’s API, so a huge project takes a name, not a download.",
+      },
+      {
+        title: "Scores the risk in every file",
+        detail:
+          "Lines changed, divided by the number of people who have touched them, on a scale to 100. A high score means one person holds the knowledge.",
+      },
+      {
+        title: "Puts two repositories head to head",
+        detail:
+          "The compare command lines up commits, contributors and worst hotspots. Reports also come as JSON, CSV or Markdown.",
+      },
+    ],
+    challenges:
+      "GitHub only answers so many questions an hour. RepoChurn asks in small batches, looks deeply at the latest hundred commits, and when it does hit the limit it tells you exactly when to come back.",
+    futurePlans:
+      "Publish it on npm so it runs with one command, and let teams set a limit that fails a build.",
   },
   {
     id: 6,
@@ -282,36 +304,33 @@ export const projectData: Project[] = [
     imageAlt:
       "ScoopCast Studio interface preview based on its original source code",
     imageSource: "Interface preview based on the original Studio screen source",
-    preview: "native-preview",
-    color: "lilac",
     description:
-      "An offline audio recorder with timestamped flags and a local session library.",
+      "A voice recorder for interviews and lectures, for finding the good bit again later.",
     focus: "Audio lifecycle, local storage, and gesture-driven interaction.",
-    artTheme: "dark",
     lessonTitle: "Recording is a lifecycle.",
     lesson:
       "Audio capture, temporary files, and saved sessions must stay in sync when recording starts and stops.",
     techStack: ["React Native", "Expo", "Audio", "Local storage"],
     liveLink:
       "https://expo.dev/accounts/mkamrul9/projects/EchoRoute/builds/7808b865-f81c-45d0-b84d-b48909eb1483",
-    liveLabel: "View Expo build",
+    liveLabel: "Expo build",
     githubLink: "https://github.com/mkamrul9/ScoopCast",
     role: "Mobile application development",
     features: [
       {
-        title: "A focused recording studio",
+        title: "Double-tap to flag a moment",
         detail:
-          "One-tap recording with an audio waveform and elapsed-time display.",
+          "The mark lands on the exact second while the recording keeps running, so you never look away from the person talking.",
       },
       {
-        title: "Mark important moments",
+        title: "Never needs a signal",
         detail:
-          "Double-tap while recording to add timestamped flags that preserve context.",
+          "Recordings, flags and names are saved on the phone, ready to play back anywhere.",
       },
       {
-        title: "A local session library",
+        title: "Your fingerprint to delete",
         detail:
-          "Save recordings on the device and return to earlier sessions without depending on connectivity.",
+          "A recording can’t be redone, so deleting one asks for a face, a finger or your PIN.",
       },
     ],
     challenges:

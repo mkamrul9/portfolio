@@ -102,6 +102,99 @@
 .is-keeper .tactics-shirt {
   color: #17200f;
 }
+.tactics-view b i {
+  margin-left: 0.45em;
+  padding: 0 0.36em;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 800 0.86em/1.35 var(--display);
+}
+
+/* The dugout: training bibs over the back of a long bench. */
+.bench {
+  grid-column: 1 / -1;
+  margin-top: 34px;
+}
+.bench h3 {
+  font-size: clamp(24px, 2.4vw, 34px);
+}
+.bench ul {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bench li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+}
+.bench-bib {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+.bench-bib > span {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: min(74%, 74px);
+  aspect-ratio: 60 / 66;
+  background: var(--accent);
+  clip-path: polygon(
+    17% 0, 36% 0, 42% 13%, 50% 16%, 58% 13%, 64% 0, 83% 0, 86% 26%, 95% 40%, 95% 100%,
+    5% 100%, 5% 40%, 14% 26%
+  );
+  color: var(--on-accent);
+  font: 800 25px/1 var(--display);
+  padding-top: 16%;
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.bench li:hover .bench-bib > span {
+  transform: translateY(-9px);
+}
+/* The back of the bench, then the seat. */
+.bench-bib::before,
+.bench-bib::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 9px;
+  background: var(--ink);
+}
+.bench-bib::before {
+  top: 46%;
+}
+.bench-bib::after {
+  bottom: -13px;
+  height: 13px;
+}
+.bench b {
+  margin-top: 25px;
+  padding-inline: 3px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+}
+@media (max-width: 1000px) {
+  .bench ul {
+    grid-template-columns: repeat(6, 1fr);
+    row-gap: 30px;
+  }
+}
+@media (max-width: 560px) {
+  .bench ul {
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 26px;
+  }
+  .bench b {
+    font-size: 14px;
+  }
+}
+
 /* The move is drawn as the board comes into view. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {

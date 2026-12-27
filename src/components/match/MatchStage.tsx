@@ -8,10 +8,11 @@ import type { Dot, ShotResult, Stage } from "./stage";
 import { clamp, minuteAt, type Vec3 } from "./tape";
 
 /**
- * How long autoplay leaves you to read once the play has stopped: an unhurried
- * pace of about 190 words a minute, less a little for what you read on the way.
+ * How long autoplay waits once the play has stopped. The words are up from the
+ * moment it starts, so most of the reading is done on the way: together that's
+ * a comfortable 210 words a minute, and no standing about afterwards.
  */
-const readingTime = (words: number) => clamp(words * 315 - 1500, 4500, 24000);
+const readingTime = (words: number) => clamp(words * 250 - 3000, 2200, 7500);
 
 const CALLS: Record<ShotResult, string> = {
   goal: "Goal!",
@@ -67,7 +68,9 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     const story = root.current!;
     const view = canvas.current!;
     const html = document.documentElement;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Phones ask for less motion when they're saving battery, too: the match
+    // stands still for them until someone presses play.
+    let still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const chapters = [
       ...story.querySelectorAll<HTMLElement>("[data-chapter]"),
     ].map((el) => ({
@@ -122,7 +125,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       const i = clamp(to, 0, final);
       window.scrollTo({
         top: window.scrollY + story.getBoundingClientRect().top + chapters[i].top + 2,
-        behavior: reduced.matches ? "instant" : "smooth",
+        behavior: still ? "instant" : "smooth",
       });
     };
 
@@ -136,6 +139,8 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     };
     const play = () => {
       if (auto) return;
+      still = false;
+      stage?.wake();
       auto = true;
       setPlaying(true);
       restedAt = performance.now();
@@ -205,7 +210,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         stage?.aimAt(event.clientX, event.clientY);
     };
     const onClick = (event: MouseEvent) => {
-      if (within(event, "[data-kickoff]") && !reduced.matches) {
+      if (within(event, "[data-kickoff]")) {
         event.preventDefault();
         play();
       } else if (within(event, "[data-shoot]") && event.detail === 0) {
@@ -278,10 +283,10 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         const built = await createStage(view, {
           font: family,
           night: isNight(),
-          reduced: reduced.matches,
+          reduced: still,
           onTick: tick,
           onWipe: () => {
-            if (reduced.matches) return;
+            if (still) return;
             // Covers the screen from 0.26 s to 0.38 s; the cut lands at 0.3 s.
             wipe.current?.animate(
               [
@@ -318,6 +323,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         if (gone) return built.dispose();
         stage = built;
         stage.setChapter(chapter);
+        if (!still) stage.wake();
         measure();
         viewWatch.observe(view);
         story.dataset.ready = "";
@@ -354,6 +360,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
   return (
     <div className="match" ref={root}>
       <div className="match-view">
+        <div className="match-poster" aria-hidden="true" />
         <canvas ref={canvas} className="match-canvas" aria-hidden="true" />
         <div className="match-shade" aria-hidden="true" />
         <p className="match-loading" aria-hidden="true">
@@ -388,7 +395,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
             </span>
             <button
               type="button"
-              className="match-control"
+              className="match-control match-play"
               aria-label={playing ? "Pause the match" : "Play the match"}
               onClick={() =>
                 playing ? controls.current.pause() : controls.current.play()
@@ -399,6 +406,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
               ) : (
                 <Play size={15} fill="currentColor" />
               )}
+              <span aria-hidden="true">{playing ? "Pause" : "Play"}</span>
             </button>
             <button
               type="button"

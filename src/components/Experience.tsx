@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
-import { experiences } from "@/data/experience";
+import { experiences, openSource } from "@/data/experience";
 import Rail from "./clubs/Rail";
 import Skills from "./Skills";
 import "./clubs/clubs.css";
@@ -40,25 +40,19 @@ export default function Experience() {
                 <p className="club-role">{exp.role}</p>
                 <p className="club-type">{exp.type}</p>
                 <p className="club-text">{exp.description}</p>
-                {exp.links && (
-                  <div className="contribution-links">
-                    {exp.links.map((link) => (
-                      <a
-                        key={link.href}
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {link.label}
-                        <ArrowUpRight size={15} aria-hidden="true" />
-                      </a>
-                    ))}
-                  </div>
-                )}
               </div>
             </article>
           ))}
         </Rail>
+        <p className="also-played">
+          <strong>Open source, now and then.</strong> Three small pull requests
+          to{" "}
+          <a href={openSource.href} target="_blank" rel="noopener noreferrer">
+            {openSource.project}
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+          , a bug logging tool: {openSource.pulls.join(", ")}.
+        </p>
         <Skills />
       </div>
     </section>

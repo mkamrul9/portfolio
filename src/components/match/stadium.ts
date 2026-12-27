@@ -196,12 +196,12 @@ function goal(group: THREE.Group, side: 1 | -1): Goal {
 const HOARDINGS = [
   "TypeScript",
   "Next.js",
-  "React",
+  "NestJS",
   "Node.js",
+  "Python",
+  "FastAPI",
+  "RabbitMQ",
   "PostgreSQL",
-  "Prisma",
-  "WebSockets",
-  "Docker",
 ];
 function hoardings(group: THREE.Group, font: string) {
   const map = canvasTexture(4096, 128, (g) => {
@@ -444,10 +444,16 @@ export function buildStadium(font: string, spacing: number) {
   const lights = floodlights(group);
   const training = cones(group);
   const paint = [
-    pitchPaint(group, font, "2022", -30, -18.8, 7, 62, CUTS[0], CUTS[1]),
-    pitchPaint(group, font, "#6094", -26, -8.8, 4.6, 92, 9, 13.4),
-    pitchPaint(group, font, "#117", -14.5, -10.8, 4.6, 94, 10.1, 13.4),
-    pitchPaint(group, font, "#115", -9, -23.4, 4.6, 104, 11.4, 14.2),
+    pitchPaint(group, font, "Ishwardi", -30, -18.8, 7, 62, CUTS[0], CUTS[1]),
+    pitchPaint(group, font, "Pabna", -26, -8.8, 4.6, 92, 9, 13.4),
+    pitchPaint(group, font, "Padma", -14.5, -10.8, 4.6, 94, 10.1, 13.4),
+    pitchPaint(group, font, "Rajshahi", -9, -23.4, 4.6, 104, 11.4, 14.2),
+    pitchPaint(group, font, "RUET", -3.3, -15.7, 4.6, 110, 15.2, 17.4),
+    pitchPaint(group, font, "PyTorch", 3.7, -6.7, 4.6, 90, 18.6, 20.8),
+    pitchPaint(group, font, "MSc", 11, 1.9, 4.6, 70, 22, 24.2),
+    pitchPaint(group, font, "scale", 14, 6.4, 4.6, 140, 25.4, 27.6),
+    pitchPaint(group, font, "speed", 20, 13.4, 4.6, 154, 28.8, 31),
+    pitchPaint(group, font, "secure", 27.5, 25.1, 4.6, 94, 32.2, 34.2),
     pitchPaint(group, font, "Hong Kong", 36, -15.4, 9, 101, 35.8, 39.6),
     pitchPaint(group, font, "1 Dec", 6.2, -5.6, 5, 42, 43.4, 46.4),
   ];

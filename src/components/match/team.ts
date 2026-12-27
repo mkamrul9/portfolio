@@ -3,6 +3,7 @@ import {
   CUTS,
   DEFENDER_COUNT,
   DUEL_BEAT,
+  LANE_STEP,
   MATE_A,
   MATE_B,
   MATE_KICKOFF,
@@ -12,6 +13,7 @@ import {
   MOVES,
   POKE,
   RUN_DIR,
+  SIDE,
   TACKLE_TIME,
   TRIP_TIME,
   ballAt,
@@ -64,6 +66,8 @@ export type Scene = {
   rested: number;
   /** Where the ball sat before he dragged it away. */
   bait: readonly number[];
+  /** Where it's going: now, and every LANE_STEP seconds after. */
+  lane: readonly (Vec2 | null)[];
   eye: Vec2;
   /** Where lens and runner will be in a moment, so nobody walks into shot. */
   soon: { eye: Vec2; hero: Vec2 };
@@ -94,6 +98,8 @@ const TOP_SPEED = 8.4;
 const ACCELERATION = 8;
 /** No one without a part in the play comes this close to the runner. */
 const ROOM = 3.4;
+/** A feint stops this far short of the ball. */
+const SHORT = 0.52;
 /** From the ankle to the part of the boot that meets the ball. */
 export const BOOT = 0.21;
 
@@ -124,14 +130,60 @@ function clearView(
   return [x - uz * by, z + ux * by];
 }
 
+/** Nobody without a part in the play gets this close to the ball. */
+const CLEAR = 1.15;
+
+/**
+ * A footballer never trots over a loose ball. Anyone about to meet it without
+ * playing it steps off its line; returns how far, and which way.
+ */
+function offTheBall(me: Agent, lane: Scene["lane"]): Vec2 | null {
+  for (let i = 0; i < lane.length; i++) {
+    const at = lane[i];
+    if (!at) continue;
+    const s = i * LANE_STEP;
+    const dx = me.x + me.vx * s - at[0];
+    const dz = me.z + me.vz * s - at[1];
+    if (Math.hypot(dx, dz) > CLEAR) continue;
+    // Square to the way it's rolling; straight back from one that's still.
+    const next = lane[i + 1] ?? at;
+    const prev = lane[i - 1] ?? at;
+    let ux = -(next[1] - prev[1]);
+    let uz = next[0] - prev[0];
+    let length = Math.hypot(ux, uz);
+    if (length < 0.12) {
+      [ux, uz] = [me.x - at[0], me.z - at[1]];
+      length = Math.hypot(ux, uz) || 1;
+    }
+    ux /= length;
+    uz /= length;
+    const side = dx * ux + dz * uz < 0 ? -1 : 1;
+    const by = CLEAR + 0.5 - Math.abs(dx * ux + dz * uz);
+    return [ux * side * by, uz * side * by];
+  }
+  return null;
+}
+
+/** Keeps the place he's heading for off the ball's line as well. */
+function besideLane(x: number, z: number, lane: Scene["lane"]): Vec2 {
+  for (const at of lane) {
+    if (!at) continue;
+    const d = Math.hypot(x - at[0], z - at[1]);
+    if (d >= CLEAR) continue;
+    const k = CLEAR / (d || 1);
+    [x, z] = d > 0.01 ? [at[0] + (x - at[0]) * k, at[1] + (z - at[1]) * k] : [x + CLEAR, z];
+  }
+  return [x, z];
+}
+
 export class Agent {
   x = 0;
   z = 0;
   speed = 0;
   order: Order | null = null;
   readonly seed = Math.random() * 40;
-  private vx = 0;
-  private vz = 0;
+  vx = 0;
+  vz = 0;
   private heading = 0;
   private phase = Math.random();
   private style = randomStyle();
@@ -209,7 +261,7 @@ export class Agent {
         !!clearView(this.x, this.z, soon.eye, soon.hero);
     }
 
-    /* The nick: he commits, his boot lands where the ball was, he recovers. */
+    /* The feint: he shapes to go in, sees the ball leave, thinks better of it. */
     const beat = scene.rested % DUEL_BEAT;
     const stabbing =
       order?.kind === "press" && scene.resting > 0.5
@@ -219,10 +271,19 @@ export class Agent {
     if (this.lunge > 0.01) {
       const bx = scene.bait[0] - tx;
       const bz = scene.bait[2] - tz;
-      const reach = Math.max(0, Math.hypot(bx, bz) - 0.78);
+      const reach = Math.max(0, Math.hypot(bx, bz) - SHORT - 0.7);
       const d = Math.hypot(bx, bz) || 1;
       tx += (bx / d) * reach * this.lunge;
       tz += (bz / d) * reach * this.lunge;
+    }
+
+    if (!job) {
+      [tx, tz] = besideLane(tx, tz, scene.lane);
+      const step = settle ? null : offTheBall(this, scene.lane);
+      if (step) {
+        [tx, tz] = [this.x + step[0], this.z + step[1]];
+        hurry = true;
+      }
     }
 
     const dx = tx - this.x;
@@ -309,8 +370,11 @@ export class Agent {
       carry(pose, JOCKEY, (1 - smooth(3, 5, speed)) * 0.85, speed);
       if (this.lunge > 0.01) {
         blend(pose, LUNGE, this.lunge * 0.9);
-        const { bait } = scene;
-        this.stab(RIGHT, bait[0], 0.12, bait[2], smooth(0.35, 0.95, this.lunge));
+        const dx = this.x - scene.bait[0];
+        const dz = this.z - scene.bait[2];
+        const k = SHORT / (Math.hypot(dx, dz) || 1);
+        const [x, z] = [scene.bait[0] + dx * k, scene.bait[2] + dz * k];
+        this.stab(RIGHT, x, 0.12, z, smooth(0.35, 0.95, this.lunge));
       }
     } else if (order.kind === "support") {
       // Every few seconds: "here, if you need me".
@@ -440,6 +504,7 @@ export function keepApart(agents: Agent[], scene: Scene) {
   if (scene.settle || scene.dt <= 0) return;
   const least = 0.72;
   const ease = 1 - Math.exp(-scene.dt * 12);
+  const [now, soon] = scene.lane;
   for (let i = 0; i < agents.length; i++) {
     const a = agents[i];
     const free = !a.busy(scene.t);
@@ -449,6 +514,22 @@ export function keepApart(agents: Agent[], scene: Scene) {
       const d = Math.hypot(dx, dz);
       if (d < least && d > 0.01)
         a.shove((dx / d) * (least - d) * ease, (dz / d) * (least - d) * ease);
+      // The last word: whatever he was doing, he goes round the ball.
+      if (now) {
+        const [ux, uz] = soon ? [now[1] - soon[1], soon[0] - now[0]] : [0, 0];
+        const [bx, bz] = [a.x - now[0], a.z - now[1]];
+        const gap = Math.hypot(bx, bz);
+        if (gap < 0.8) {
+          const rolls = Math.hypot(ux, uz);
+          const side = bx * ux + bz * uz < 0 ? -1 : 1;
+          const [px, pz] =
+            rolls > 0.1
+              ? [(ux / rolls) * side, (uz / rolls) * side]
+              : [bx / (gap || 1), bz / (gap || 1)];
+          const by = (0.8 - gap) * (1 - Math.exp(-scene.dt * 20));
+          a.shove(px * by, pz * by);
+        }
+      }
     }
     for (let j = i + 1; j < agents.length; j++) {
       const b = agents[j];
@@ -562,7 +643,11 @@ const duels = Array.from({ length: DEFENDER_COUNT }, (_, k): Job => {
     at: (t, { clock, resting }) => {
       // He backs off, shuffling across to show him one way, and gets turned.
       const back = -1.7 * (1 - smooth(when - 1.6, when - 0.35, t));
-      const show = Math.sin(clock * 1.3 + k) * 0.42 * resting;
+      // Sent the wrong way: by the time the ball goes past, he's leaning off it.
+      const sold = MOVES[k] === "nutmeg" || MOVES[k] === "scoop" ? 0 : 0.5;
+      const show =
+        Math.sin(clock * 1.3 + k) * 0.42 * resting +
+        SIDE[k] * sold * bump(t, when - 0.75, when - 0.2, when + 0.7);
       return [
         x + RUN_DIR[0] * back - RUN_DIR[1] * show,
         z + RUN_DIR[1] * back + RUN_DIR[0] * show,

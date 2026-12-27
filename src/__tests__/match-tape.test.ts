@@ -4,20 +4,32 @@ import {
   DEFENDER_COUNT,
   END,
   HOLDS,
+  LANE_STEP,
   PENALTY_SPOT,
   ballAt,
   cameraAt,
   defenderSpot,
   defenderTime,
   heroAt,
+  laneAt,
 } from "@/components/match/tape";
 import { Penalty, RUN_UP } from "@/components/match/penalty";
-import { projectData } from "@/data/projects";
 
 describe("the match tape", () => {
-  it("has a rest for every chapter and a defender for every project", () => {
+  it("has a rest for every chapter", () => {
     expect(HOLDS).toHaveLength(CHAPTER_COUNT);
-    expect(DEFENDER_COUNT).toBe(projectData.length);
+  });
+
+  it("tells the others where the ball is going, never across a cut", () => {
+    for (let t = 0; t < END; t += 0.05) {
+      const lane = laneAt(t);
+      const cut = CUTS.find((c) => c > t) ?? Infinity;
+      lane.forEach((at, i) => {
+        const [x, y, z] = ballAt(Math.min(t + i * LANE_STEP, cut - 0.01));
+        if (y < 0.9) expect(at).toEqual([x, z]);
+        else expect(at).toBeNull();
+      });
+    }
   });
 
   it("keeps the ball and the runner to speeds people can manage", () => {

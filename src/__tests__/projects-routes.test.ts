@@ -7,32 +7,18 @@ import {
 import { projectData } from "@/data/projects";
 
 describe("project routes and real assets", () => {
-  it("builds a detail route for all six projects", () => {
-    expect(generateStaticParams()).toEqual([
-      { id: "1" },
-      { id: "2" },
-      { id: "3" },
-      { id: "4" },
-      { id: "5" },
-      { id: "6" },
-    ]);
+  it("builds a detail route for every project", () => {
+    const ids = generateStaticParams().map(({ id }) => id);
+    expect(ids).toHaveLength(7);
+    expect(new Set(ids).size).toBe(7);
   });
-  it("has unique local captures for every website and identifies the native preview", () => {
-    const websites = projectData.filter(
-      (project) => project.preview === "website",
-    );
-    expect(new Set(websites.map((project) => project.image)).size).toBe(
-      websites.length,
-    );
-    for (const project of websites) {
-      expect(
-        existsSync(path.join(process.cwd(), "public", project.image)),
-      ).toBe(true);
+  it("has its own local picture for every project that shows one", () => {
+    const shown = projectData.filter((project) => project.image);
+    expect(new Set(shown.map((project) => project.image)).size).toBe(shown.length);
+    for (const project of shown) {
+      expect(existsSync(path.join(process.cwd(), "public", project.image))).toBe(true);
       expect(project.imageSource).toBeTruthy();
     }
-    expect(
-      projectData.find((project) => project.name === "ScoopCast")?.preview,
-    ).toBe("native-preview");
   });
   it("generates project-specific metadata", async () => {
     expect(

@@ -6,29 +6,65 @@ import "./tactics/tactics.css";
 const eleven = [
   { name: "React", number: 11, x: 20, y: 25 },
   { name: "Next.js", number: 9, x: 50, y: 17 },
-  { name: "React Native", number: 7, x: 80, y: 25 },
-  { name: "TypeScript", number: 8, x: 26, y: 48 },
-  { name: "Node.js", number: 6, x: 50, y: 54 },
-  { name: "WebSockets", number: 10, x: 74, y: 48 },
-  { name: "PostgreSQL", number: 3, x: 14, y: 72 },
-  { name: "Prisma", number: 4, x: 37, y: 78 },
-  { name: "APIs", number: 5, x: 63, y: 78 },
-  { name: "Authentication", number: 2, x: 86, y: 72 },
-  { name: "Testing", number: 1, x: 50, y: 97 },
+  { name: "Agentic AI", number: 7, x: 80, y: 25 },
+  { name: "Node.js", number: 8, x: 26, y: 48 },
+  { name: "TypeScript", number: 10, x: 50, y: 54 },
+  { name: "Python", number: 6, x: 74, y: 48 },
+  { name: "NestJS", number: 3, x: 14, y: 72 },
+  { name: "RabbitMQ", number: 4, x: 37, y: 78 },
+  { name: "LLMs and RAG", number: 5, x: 63, y: 78 },
+  { name: "FastAPI", number: 2, x: 86, y: 72 },
+  { name: "PostgreSQL", number: 1, x: 50, y: 97 },
 ];
-/** The move: from the back line to the screen, and in. */
-const move = [
-  "Testing",
-  "PostgreSQL",
+const CAPTAIN = 10;
+/** Good players all of them, one shout away from coming on. */
+const bench = [
+  "Docker",
+  "Redis",
   "Prisma",
-  "APIs",
+  "Express",
+  "Socket.IO",
+  "React Native",
+  "PyTorch",
+  "Tailwind CSS",
+  "Stripe",
+  "Git",
+  "Linux",
+  "C++",
+];
+/** The move: from the goalkeeper to the screen, and in. */
+const move = [
+  "PostgreSQL",
+  "RabbitMQ",
+  "NestJS",
   "Node.js",
   "TypeScript",
+  "Python",
+  "Agentic AI",
   "Next.js",
   "React",
 ].map((name) => eleven.find((player) => player.name === name)!);
 const path =
   `M${move.map(({ x, y }) => `${x * 4} ${y * 5}`).join("L")}` + "Q130 50 193 8";
+
+/** The ball stops at every pair of feet, then flies for the last stretch. */
+const run = (() => {
+  const steps = move
+    .slice(1)
+    .map((to, i) => Math.hypot((to.x - move[i].x) * 4, (to.y - move[i].y) * 5));
+  // The shot curls: a touch longer than the straight line to goal.
+  steps.push(Math.hypot(193 - 80, 8 - 125) * 1.03);
+  const beats = steps.map((length) => 0.55 + length / 160);
+  const share = (list: number[], total: number) =>
+    list.reduce<number[]>((so, n) => [...so, so[so.length - 1] + n / total], [0]);
+  const sum = (list: number[]) => list.reduce((a, n) => a + n, 0);
+  const fixed = (list: number[]) => list.map((n) => +Math.min(1, n).toFixed(3));
+  return {
+    points: [...fixed(share(steps, sum(steps))).slice(0, -1), 1, 1].join(";"),
+    times: [...fixed(share(beats, sum(beats) / 0.86)).slice(0, -1), 0.86, 1].join(";"),
+    splines: [...steps.map((_, i) => (i < steps.length - 1 ? ".3 0 .3 1" : ".4 0 .8 1")), "0 0 1 1"].join(";"),
+  };
+})();
 
 /**
  * Where a spot on the tipped board lands on the screen, in % of the view's
@@ -62,6 +98,10 @@ const spot = (x: number, y: number) => {
 
 const credentials = [
   {
+    name: "IBM Cloud Computing & AI",
+    href: "https://www.credly.com/badges/48939e46-8241-441d-ae48-7785480289a1/public_url",
+  },
+  {
     name: "Pro5.AI",
     href: "https://drive.google.com/file/d/1lW_RHcVwzW8dZQ7inIth0DfBycyZqHad/view?usp=sharing",
   },
@@ -77,9 +117,9 @@ export default function Skills() {
       <div className="tactics-notes">
         <h2>The starting eleven</h2>
         <p>
-          The tools I build with, in a 4-3-3. The move starts at the database
-          and finishes on the screen. Git and Docker come off the bench in every
-          match.
+          The tools I reach for first, with TypeScript wearing the armband. They
+          play as microservices: NestJS and FastAPI hold the flanks, and
+          RabbitMQ carries the passes in between.
         </p>
         <p>Certificates</p>
         {credentials.map(({ name, href }) => (
@@ -106,13 +146,13 @@ export default function Skills() {
             <g className="tactics-ball">
               <circle r="6.5" />
               <animateMotion
-                dur="6.5s"
+                dur="7.5s"
                 repeatCount="indefinite"
                 path={path}
                 calcMode="spline"
-                keyTimes="0;0.132;0.224;0.316;0.408;0.5;0.627;0.719;0.834;1"
-                keyPoints="0;0.174;0.262;0.357;0.477;0.569;0.735;0.851;1;1"
-                keySplines=".3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.4 0 .8 1;0 0 1 1"
+                keyTimes={run.times}
+                keyPoints={run.points}
+                keySplines={run.splines}
               />
             </g>
           </svg>
@@ -132,6 +172,22 @@ export default function Skills() {
                 }}
               >
                 {number}
+              </span>
+              <b>
+                {name}
+                {number === CAPTAIN && <i title="Captain">C</i>}
+              </b>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="bench">
+        <h3>On the bench</h3>
+        <ul>
+          {bench.map((name, i) => (
+            <li key={name}>
+              <span className="bench-bib" aria-hidden="true">
+                <span>{i + 12}</span>
               </span>
               <b>{name}</b>
             </li>

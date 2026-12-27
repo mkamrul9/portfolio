@@ -164,8 +164,7 @@ p {
   transform: translateY(2px);
 }
 .quiet-link,
-.chapter-links a,
-.contribution-links a {
+.chapter-links a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -178,7 +177,7 @@ p {
   text-underline-offset: 6px;
   transition: text-decoration-color 0.2s;
 }
-:is(.quiet-link, .chapter-links a, .contribution-links a):hover {
+:is(.quiet-link, .chapter-links a):hover {
   text-decoration-color: var(--accent);
 }
 
@@ -432,45 +431,6 @@ p {
   font-size: 16px;
 }
 
-/* ---------- The far goal ---------- */
-
-.site-footer {
-  position: relative;
-  padding-top: 64px;
-  text-align: center;
-}
-.site-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 34px;
-}
-.site-footer .quiet-link {
-  font-size: 17px;
-}
-.site-footer > p {
-  margin-top: 18px;
-  color: var(--muted);
-}
-.goalmouth {
-  display: block;
-  width: min(760px, 100% - var(--touchline) * 2);
-  height: auto;
-  margin: 40px auto 0;
-  fill: none;
-  stroke: var(--chalk);
-  stroke-width: 3;
-}
-.goalmouth .spot {
-  fill: var(--accent);
-  stroke: none;
-}
-.goal-line {
-  margin-inline: var(--touchline);
-  height: 26px;
-  border-top: 3px solid var(--chalk);
-}
-
 .page-loading {
   display: grid;
   place-items: center;
@@ -561,18 +521,4 @@ p {
   .match-view {
     display: none;
   }
-}
-
-/* The goal itself hangs off the goal line at the very bottom of the page. */
-.goal-line::before {
-  content: "";
-  display: block;
-  width: min(110px, 14.5%);
-  height: 100%;
-  margin-inline: auto;
-  border: 3px solid var(--chalk);
-  border-top: 0;
-}
-.site-footer.pitch::before {
-  bottom: 26px;
 }
