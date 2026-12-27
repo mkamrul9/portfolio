@@ -85,10 +85,10 @@ export const projectData: Project[] = [
     id: 2,
     name: "Kidraw",
     category: "Frontend · Notes and whiteboards",
-    image: "/projects/kidraw-workspace.jpg",
+    image: "/projects/kidraw-notebooks.jpg",
     imageAlt:
-      "Canvas presentation captured from Kidraw's live product homepage",
-    imageSource: "Canvas presentation captured from the live product homepage",
+      "Kidraw's live homepage, with a handwritten notebook page beside a shared whiteboard",
+    imageSource: "Captured from the live website",
     preview: "website",
     color: "lilac",
     description:
@@ -107,17 +107,17 @@ export const projectData: Project[] = [
       {
         title: "Type it or write it by hand",
         detail:
-          "Notebook pages take typed text, handwriting, highlights, and sketches side by side, and PDFs can be marked up too.",
+          "Headings and checklists sit right next to pen strokes on the same page. PDFs can be imported, written on, and saved again.",
       },
       {
         title: "A whiteboard with no edges",
         detail:
-          "Shapes, arrows, and freehand drawing on an endless canvas, where the line has to keep up with the hand.",
+          "Shapes, sticky notes, images, and arrows that stay connected, on an endless board where the line has to keep up with the hand.",
       },
       {
-        title: "Share the page, see the cursors",
+        title: "Share a board, see the cursors",
         detail:
-          "Open a page to other people and watch them work on it live, then export it when it’s done.",
+          "Everyone’s cursors and changes show as they happen. Work is saved as you go, and waits on the device if the connection drops.",
       },
     ],
     challenges:

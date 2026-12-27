@@ -10,10 +10,10 @@ const eleven = [
   { name: "TypeScript", number: 8, x: 27, y: 50 },
   { name: "Node.js", number: 6, x: 50, y: 57 },
   { name: "WebSockets", number: 10, x: 73, y: 50 },
-  { name: "PostgreSQL", number: 3, x: 13, y: 73 },
+  { name: "PostgreSQL", number: 3, x: 15, y: 73 },
   { name: "Prisma", number: 4, x: 37, y: 80 },
   { name: "APIs", number: 5, x: 63, y: 80 },
-  { name: "Authentication", number: 2, x: 87, y: 73 },
+  { name: "Authentication", number: 2, x: 85, y: 73 },
   { name: "Testing", number: 1, x: 50, y: 97 },
 ];
 /** The move: from the back line to the screen, and in. */
@@ -107,7 +107,7 @@ export default function Skills() {
                 >
                   {number}
                 </span>
-                {name}
+                <b>{name}</b>
               </li>
             ))}
           </ul>

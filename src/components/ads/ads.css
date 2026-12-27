@@ -10,7 +10,6 @@
   padding-block: 120px 64px;
 }
 .ads-head h2 {
-  max-width: 9ch;
   font-size: clamp(46px, 7vw, 108px);
   line-height: 0.88;
   margin-left: -0.04em;
@@ -441,30 +440,19 @@
   opacity: 1;
   transition: opacity 0.4s 0.9s;
 }
-.sound i {
+/* Bars run from 60 left of the box, 40 apart, standing 130 up from its foot. */
+.sound {
   position: absolute;
+  left: -6.25%;
   bottom: 13%;
-  width: 2.3%;
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 0.25s ease-in;
+  width: 114.6%;
+  height: auto;
+  aspect-ratio: 1100 / 560;
+  opacity: 0;
+  transition: opacity 0.2s;
 }
-.ad[data-on] .sound i {
-  transform: none;
-  transition: transform 0.8s cubic-bezier(0.2, 1.3, 0.3, 1) calc(var(--i) * 18ms);
-}
-.sound b {
-  position: absolute;
-  inset: 0;
-  border-radius: 99px;
-  background: linear-gradient(#fc5ca0, #7c5cfc 70%, #7c5cfc00);
-  transform-origin: bottom;
-  animation: ad-sound 0.9s ease-in-out infinite alternate;
-}
-@keyframes ad-sound {
-  to {
-    transform: scaleY(0.62);
-  }
+.ad[data-on] .sound {
+  opacity: 1;
 }
 
 /* ---------- An advert opening its case study ---------- */
@@ -557,7 +545,7 @@
 @container (max-width: 800px) {
   .ad-art,
   .ad-hero .ad-art {
-    --tall: min(98cqw, 100cqh - 400px);
+    --tall: min(98cqw, 100cqh - 412px);
     right: calc(50% - var(--tall) * 0.48);
     top: 6px;
     bottom: auto;
@@ -586,13 +574,17 @@
     line-height: 1.45;
   }
   .ad-links {
-    gap: 4px 20px;
+    gap: 4px 18px;
     margin-top: 14px;
     font-size: 16px;
   }
   .ad-links .ad-button {
     min-height: 48px;
-    padding-inline: 20px;
+    padding-inline: 18px;
+  }
+  /* Three links fit on one line without their arrows. */
+  .ads .ad-links a[target] > svg:last-child {
+    display: none;
   }
   .ads-strip button {
     flex: 0 1 34px;
@@ -672,7 +664,7 @@
   .ads .ad-copy {
     visibility: visible;
   }
-  .ad :is(.piece-in, .ad-name, .ad-line, .ad-links, .sound i, .bridge-ball),
+  .ad :is(.piece-in, .ad-name, .ad-line, .ad-links, .sound, .bridge-ball),
   .ad .ad-slogan > span > span {
     opacity: 1;
     transform: none;

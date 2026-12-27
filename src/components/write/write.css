@@ -70,12 +70,14 @@
 }
 .desk-write label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   font-weight: 600;
   font-size: 16px;
 }
 .desk :is(input, select, textarea) {
   width: 100%;
+  min-width: 0;
   min-height: 46px;
   padding: 9px 14px;
   border: 2px solid var(--line);

@@ -1,13 +1,8 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import type { Project } from "@/data/projects";
-import {
-  FLAGGED,
-  WAVE,
-  pieceFile,
-  plateFile,
-  type Campaign,
-} from "@/data/campaigns";
+import { pieceFile, plateFile, type Campaign } from "@/data/campaigns";
+import SoundWave from "./SoundWave";
 import "./ads.css";
 
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
@@ -64,34 +59,6 @@ function BridgeBall() {
         </g>
       </g>
     </svg>
-  );
-}
-
-function SoundWave() {
-  return (
-    <div className="sound">
-      {WAVE.map((height, i) => (
-        <i
-          key={i}
-          style={css({
-            left: `${(-60 + i * 40) / 9.6}%`,
-            height: `${height / 10}%`,
-            "--i": i,
-          })}
-        >
-          <b
-            style={
-              FLAGGED.includes(i)
-                ? { animation: "none" }
-                : {
-                    animationDuration: `${0.7 + ((i * 7) % 5) * 0.13}s`,
-                    animationDelay: `${-((i * 13) % 9) * 0.17}s`,
-                  }
-            }
-          />
-        </i>
-      ))}
-    </div>
   );
 }
 

@@ -41,9 +41,13 @@ export default function Billboard({
     /** Pictures load one advert ahead, not all at once. */
     const ready = (i: number) => {
       for (const k of [i - 1, i, i + 1]) ads[k]?.setAttribute("data-near", "");
-      const picture = new window.Image();
-      picture.src = tabs[i].plate;
-      return Promise.race([picture.decode().catch(() => {}), pause(900)]);
+      const plate = new window.Image();
+      plate.src = tabs[i].plate;
+      const pictures = [plate, ...ads[i].querySelectorAll("img")];
+      return Promise.race([
+        Promise.all(pictures.map((picture) => picture.decode().catch(() => {}))),
+        pause(900),
+      ]);
     };
     const mark = (i: number) =>
       cells.forEach((cell, k) => cell.toggleAttribute("data-on", k === i));
@@ -133,7 +137,7 @@ export default function Billboard({
         mark(shown);
         ads[shown].setAttribute("data-lit", "");
       }
-      const near = box.top < innerHeight * 0.6 && box.bottom > innerHeight * 0.3;
+      const near = box.top < innerHeight * 0.72 && box.bottom > innerHeight * 0.3;
       stage.toggleAttribute("data-away", !near);
       if (!near || turning) return;
       if (wanted !== shown) turnTo(wanted);

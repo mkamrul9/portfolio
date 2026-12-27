@@ -24,15 +24,14 @@
 .tactics-view {
   --tilt: 47deg;
   container-type: inline-size;
-  perspective: 1500px;
-  perspective-origin: 50% 0;
 }
 .tactics-board {
   position: relative;
   width: 84%;
   aspect-ratio: 400 / 520;
-  margin: -13cqw auto -17cqw;
-  transform: rotateX(var(--tilt));
+  /* Tipping it back leaves room above and takes some below. */
+  margin: -20cqw auto -2cqw;
+  transform: perspective(170cqw) rotateX(var(--tilt));
   transform-style: preserve-3d;
   background: repeating-linear-gradient(
     color-mix(in srgb, var(--ground) 88%, #fff) 0 10%,
@@ -73,14 +72,22 @@
   justify-content: center;
   justify-items: center;
   width: 0;
-  font-weight: 700;
-  font-size: clamp(14px, 1.95cqw, 18px);
+  font-size: clamp(14px, 2cqw, 18px);
   line-height: 1.25;
   white-space: nowrap;
   /* Up off the grass, facing you, standing on its spot */
   transform: translateY(-100%) rotateX(calc(var(--tilt) * -1));
   transform-origin: 50% 100%;
-  text-shadow: 0 1px 6px var(--raised);
+}
+.tactics-board b {
+  margin-top: 0.3em;
+  padding: 0.14em 0.55em 0.18em;
+  background: var(--raised);
+  font-weight: 700;
+}
+.is-keeper b {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .tactics-shirt {
   display: grid;
@@ -92,7 +99,6 @@
   color: #f8f6ec;
   font: 800 4.4cqw/1 var(--display);
   font-stretch: 112%;
-  text-shadow: none;
 }
 .is-keeper .tactics-shirt {
   color: #17200f;
@@ -150,7 +156,7 @@
   }
   .tactics-board {
     width: 94%;
-    margin: 0 auto -6cqw;
+    margin: -9cqw auto 6cqw;
   }
   .tactics-shirt {
     width: 15cqw;

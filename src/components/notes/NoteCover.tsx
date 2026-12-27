@@ -84,7 +84,7 @@ export default function NoteCover({ issue }: { issue: number }) {
         </filter>
       </defs>
       <g filter={`url(#chalk-${issue})`}>
-        <path className="play-pitch" d="M600 0v430M600 60H470v310h130M600 140h-52v150h52" />
+        <path className="play-pitch" d="M620 60H470v310h150M620 140h-72v150h72" />
         {play.run.map((d) => (
           <path key={d} className="play-run" d={d} markerEnd={`url(#tip-${issue})`} />
         ))}
