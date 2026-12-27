@@ -4,16 +4,16 @@ import "./tactics/tactics.css";
 
 /** 4-3-3, shooting up the board. x and y are in % of the pitch. */
 const eleven = [
-  { name: "React", number: 11, x: 20, y: 28 },
-  { name: "Next.js", number: 9, x: 50, y: 21 },
-  { name: "React Native", number: 7, x: 80, y: 28 },
-  { name: "TypeScript", number: 8, x: 27, y: 50 },
-  { name: "Node.js", number: 6, x: 50, y: 57 },
-  { name: "WebSockets", number: 10, x: 73, y: 50 },
-  { name: "PostgreSQL", number: 3, x: 15, y: 73 },
-  { name: "Prisma", number: 4, x: 37, y: 80 },
-  { name: "APIs", number: 5, x: 63, y: 80 },
-  { name: "Authentication", number: 2, x: 85, y: 73 },
+  { name: "React", number: 11, x: 20, y: 25 },
+  { name: "Next.js", number: 9, x: 50, y: 17 },
+  { name: "React Native", number: 7, x: 80, y: 25 },
+  { name: "TypeScript", number: 8, x: 26, y: 48 },
+  { name: "Node.js", number: 6, x: 50, y: 54 },
+  { name: "WebSockets", number: 10, x: 74, y: 48 },
+  { name: "PostgreSQL", number: 3, x: 14, y: 72 },
+  { name: "Prisma", number: 4, x: 37, y: 78 },
+  { name: "APIs", number: 5, x: 63, y: 78 },
+  { name: "Authentication", number: 2, x: 86, y: 72 },
   { name: "Testing", number: 1, x: 50, y: 97 },
 ];
 /** The move: from the back line to the screen, and in. */
@@ -29,6 +29,36 @@ const move = [
 ].map((name) => eleven.find((player) => player.name === name)!);
 const path =
   `M${move.map(({ x, y }) => `${x * 4} ${y * 5}`).join("L")}` + "Q130 50 193 8";
+
+/**
+ * Where a spot on the tipped board lands on the screen, in % of the view's
+ * width. The same sum the browser does for the board, done here so the shirts
+ * can stand in front of it, upright, with every name in the clear.
+ */
+function stand(x: number, y: number, tilt: number, width: number, above: number) {
+  const [sin, cos] = [Math.sin((tilt * Math.PI) / 180), Math.cos((tilt * Math.PI) / 180)];
+  const tall = width * 1.3;
+  const down = ((y * 5) / 520 - 0.5) * tall;
+  const near = 170 / (170 - down * sin);
+  return {
+    left: (50 + (x / 100 - 0.5) * width * near).toFixed(2),
+    top: (above + tall / 2 + down * cos * near).toFixed(2),
+    size: near.toFixed(3),
+  };
+}
+/** These match .tactics-view and .tactics-board, wide and narrow. */
+const spot = (x: number, y: number) => {
+  const wide = stand(x, y, 40, 86, -13);
+  const slim = stand(x, y, 26, 95, -5);
+  return {
+    "--x-wide": `${wide.left}cqw`,
+    "--y-wide": `${wide.top}cqw`,
+    "--s-wide": wide.size,
+    "--x-slim": `${slim.left}cqw`,
+    "--y-slim": `${slim.top}cqw`,
+    "--s-slim": slim.size,
+  } as CSSProperties;
+};
 
 const credentials = [
   {
@@ -80,38 +110,33 @@ export default function Skills() {
                 repeatCount="indefinite"
                 path={path}
                 calcMode="spline"
-                keyTimes="0;0.133;0.225;0.317;0.409;0.501;0.621;0.713;0.828;1"
-                keyPoints="0;0.174;0.268;0.363;0.478;0.568;0.725;0.84;1;1"
+                keyTimes="0;0.132;0.224;0.316;0.408;0.5;0.627;0.719;0.834;1"
+                keyPoints="0;0.174;0.262;0.357;0.477;0.569;0.735;0.851;1;1"
                 keySplines=".3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.3 0 .3 1;.4 0 .8 1;0 0 1 1"
               />
             </g>
           </svg>
-          <ul>
-            {eleven.map(({ name, number, x, y }) => (
-              <li
-                key={name}
-                className={number === 1 ? "is-keeper" : undefined}
-                style={
-                  {
-                    left: `${x}%`,
-                    top: `${(y * 5) / 5.2}%`,
-                  } as CSSProperties
-                }
-              >
-                <span
-                  className="tactics-shirt"
-                  aria-hidden="true"
-                  style={{
-                    backgroundImage: `url(/clubs/${number === 1 ? "keeper" : "kit"}.webp)`,
-                  }}
-                >
-                  {number}
-                </span>
-                <b>{name}</b>
-              </li>
-            ))}
-          </ul>
         </div>
+        <ul>
+          {eleven.map(({ name, number, x, y }) => (
+            <li
+              key={name}
+              className={number === 1 ? "is-keeper" : undefined}
+              style={spot(x, y)}
+            >
+              <span
+                className="tactics-shirt"
+                aria-hidden="true"
+                style={{
+                  backgroundImage: `url(/clubs/${number === 1 ? "keeper" : "kit"}.webp)`,
+                }}
+              >
+                {number}
+              </span>
+              <b>{name}</b>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

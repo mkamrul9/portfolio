@@ -77,24 +77,24 @@ export default function Wipe() {
   useEffect(() => {
     if (!covered.current) return;
     window.dispatchEvent(new Event("wipe-arrived"));
-    // A link to a part of the page: be there before the curtain lifts.
-    const goToPart = () => {
+    const arrive = async () => {
+      // The loading screen may come first; the curtain hides that too.
+      for (let i = 0; i < 40 && document.querySelector(".page-loading"); i++) await pause(50);
+      // A link to a part of the page: be there before the curtain lifts.
       const part = location.hash && document.getElementById(location.hash.slice(1));
       if (part) part.scrollIntoView({ behavior: "instant", block: "start" });
-    };
-    goToPart();
-    const pictures = [
-      ...document.querySelectorAll<HTMLImageElement>('main img[loading="eager"]'),
-    ].map((picture) => picture.decode().catch(() => {}));
-    Promise.race([Promise.all([pause(140), ...pictures]), pause(1100)]).then(async () => {
-      goToPart();
+      const pictures = [
+        ...document.querySelectorAll<HTMLImageElement>('main img[loading="eager"]'),
+      ].map((picture) => picture.decode().catch(() => {}));
+      await Promise.race([Promise.all([pause(140), ...pictures]), pause(1100)]);
       document.documentElement.removeAttribute("data-curtain");
       if (curtain.current) await sweep(curtain.current, "up");
       covered.current = false;
       curtain.current
         ?.getAnimations({ subtree: true })
         .forEach((animation) => animation.cancel());
-    });
+    };
+    arrive();
   }, [pathname]);
 
   return (
