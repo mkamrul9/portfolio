@@ -333,7 +333,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
           { duration: 690 },
         );
       },
-      onResult: (result) => {
+      onResult: (result: ShotResult) => {
         setScore((s) =>
           result === "goal"
             ? { ...s, goals: s.goals + 1 }
