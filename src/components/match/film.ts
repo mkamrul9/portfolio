@@ -65,15 +65,19 @@ export async function createFilm(
 
   /* ---------- The projector ---------- */
 
-  /** Holds this picture up until the film has found its next one. */
+  /** Remembers this picture; between two of them there's none to be had. */
+  function keep() {
+    if (video.readyState >= 2) veil.getContext("2d")?.drawImage(video, 0, 0, veil.width, veil.height);
+  }
+  /** Holds it up until the film has found its next one. */
   function freeze() {
-    if (video.readyState < 2) return;
-    veil.getContext("2d")?.drawImage(video, 0, 0, veil.width, veil.height);
+    keep();
     veil.style.transition = "none";
     veil.style.opacity = "1";
   }
   function seek(to: number, soft = true) {
     if (soft) freeze();
+    else keep();
     wiped = -1;
     video.currentTime = to;
   }
