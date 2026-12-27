@@ -50,4 +50,4 @@ Open `/blog/write` on the site. It is not linked from anywhere and is hidden fro
 
 Contact actions use direct email and an email-copy control, with LinkedIn available in the footer. Phone and WhatsApp links are omitted. The copy action confirms success or gives an accessible fallback when clipboard access is unavailable. There is no unconfigured form backend.
 
-The previous deployed portfolio is at https://portfolio-tau-ten-7qs60ajfcs.vercel.app/ . Local changes need deployment through the existing Vercel workflow.
+The site is live at https://kamrulislam-swe.vercel.app/ . The first address, https://portfolio-tau-ten-7qs60ajfcs.vercel.app/ , still opens it. A push to `main` deploys to both. The address is set once, as `SITE` in `src/data/links.ts`.

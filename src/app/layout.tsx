@@ -5,6 +5,7 @@ import "./globals.css";
 import Wipe from "@/components/Wipe";
 import { squadScript } from "@/components/match/files";
 import { kickoffScript, themeScript } from "@/lib/theme";
+import { SITE } from "@/data/links";
 
 const display = localFont({
   src: "./fonts/archivo.woff2",
@@ -20,6 +21,9 @@ const body = DM_Sans({
   display: "swap",
 });
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
+  // "./" is whichever page this ends up on.
+  alternates: { canonical: "./" },
   title: {
     default: "Kamrul Islam — Software Engineer",
     template: "%s | Kamrul Islam",

@@ -1,3 +1,6 @@
+/** The site's own address. The older one still opens; search engines get this. */
+export const SITE = "https://kamrulislam-swe.vercel.app";
+
 /** Everywhere else you can find me, in one place. */
 export const EMAIL = "mdkamrulislam.dev@gmail.com";
 export const RESUME = "/Kamrul-Islam-Resume.pdf";
