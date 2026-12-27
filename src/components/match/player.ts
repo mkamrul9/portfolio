@@ -139,8 +139,30 @@ const was = new THREE.Vector3();
 const swing = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
 
+/**
+ * What players are made of. The plain recipe leaves out the faint shine, and in
+ * return a phone's graphics chip has it ready in a fraction of the time.
+ */
+export function matter(
+  plain: boolean,
+  roughness: number,
+  look: {
+    map?: THREE.Texture | null;
+    color?: number;
+    side?: THREE.Side;
+    bumpMap?: THREE.Texture | null;
+    bumpScale?: number;
+    alphaTest?: number;
+    alphaToCoverage?: boolean;
+  },
+): THREE.Material {
+  return plain
+    ? new THREE.MeshLambertMaterial(look)
+    : new THREE.MeshStandardMaterial({ ...look, roughness });
+}
+
 /** Light passes a little way into skin: shadows on it are soft-edged and warm. */
-function warmSkin(material: THREE.MeshStandardMaterial) {
+function warmSkin(material: THREE.Material) {
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <lights_fragment_end>",
@@ -160,7 +182,6 @@ const turn = (x: number, y: number, z: number, order: THREE.EulerOrder = "YXZ") 
 
 export class Player {
   readonly root = new THREE.Group();
-  readonly skin: THREE.MeshStandardMaterial;
   readonly handL = new THREE.Vector3();
   readonly handR = new THREE.Vector3();
   readonly chest = new THREE.Vector3();
@@ -195,29 +216,24 @@ export class Player {
   constructor(
     private model: Model,
     private kit: THREE.Texture,
-    look: { skin?: number; gloves?: boolean; relief?: THREE.Texture } = {},
+    look: { skin?: number; gloves?: boolean; relief?: THREE.Texture; plain?: boolean } = {},
   ) {
     this.skeleton = new FlatSkeleton(
       Array.from({ length: BONES }, () => new THREE.Bone()),
     );
     this.skeleton.computeBoneTexture();
-    this.skin = new THREE.MeshStandardMaterial({
-      map: model.skinMap,
-      color: look.skin ?? 0xffffff,
-      roughness: 0.58,
-    });
-    warmSkin(this.skin);
-    const cloth = new THREE.MeshStandardMaterial({
+    const plain = !!look.plain;
+    const skin = matter(plain, 0.58, { map: model.skinMap, color: look.skin ?? 0xffffff });
+    warmSkin(skin);
+    const cloth = matter(plain, 0.82, {
       map: kit,
-      roughness: 0.82,
       side: THREE.DoubleSide,
       // The folds painted on the cloth also catch the light.
       bumpMap: look.relief ?? null,
       bumpScale: 0.05,
     });
-    const hair = new THREE.MeshStandardMaterial({
+    const hair = matter(plain, 0.7, {
       map: model.hairMap,
-      roughness: 0.7,
       side: THREE.DoubleSide,
       alphaTest: 0.45,
       alphaToCoverage: true,
@@ -231,12 +247,12 @@ export class Player {
       mesh.receiveShadow = shadow;
       this.root.add(mesh);
     };
-    add(model.skin, this.skin, true);
+    add(model.skin, skin, true);
     add(model.kit, cloth, true);
     add(model.hair, hair, false);
     if (look.gloves) {
       const shape = new THREE.SphereGeometry(0.082, 12, 9).scale(0.85, 0.9, 1.15);
-      const paint = new THREE.MeshStandardMaterial({ color: 0xf4f4ee, roughness: 0.7 });
+      const paint = matter(plain, 0.7, { color: 0xf4f4ee });
       for (let i = 0; i < 2; i++) {
         const glove = new THREE.Mesh(shape, paint);
         glove.castShadow = true;

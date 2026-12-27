@@ -89,8 +89,18 @@
   overflow-wrap: anywhere;
   pointer-events: none;
 }
-.match:is([data-ready], [data-flat]) .match-loading {
+.match[data-ready] .match-loading {
   display: none;
+}
+/* Says so for a moment, then leaves the drawing to it. */
+.match[data-flat] .match-loading {
+  animation: leaving 0.5s 6s forwards;
+}
+@keyframes leaving {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 @keyframes waiting {
   from {

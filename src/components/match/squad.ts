@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { steady } from "./files";
+import { BODIES, SQUAD_BYTES, downloads, pictureFile } from "./files";
 
 /**
  * Player bodies: realistic human meshes built from MakeHuman's public-domain
@@ -24,7 +24,8 @@ export type Squad = {
   relief: THREE.Texture;
 };
 
-type Slice = [offset: number, length: number];
+/** Where a stream starts, and how many numbers are in it. */
+type Slice = [start: number, length: number];
 type PartHeader = Record<"pos" | "nrm" | "uv" | "ji" | "jw" | "idx", Slice>;
 type Header = {
   parents: number[];
@@ -37,13 +38,36 @@ type Header = {
 const NAMES: ModelName[] = ["hero", "a", "b", "c"];
 const METRES = 1 / 8000;
 
-function unpack(buffer: ArrayBuffer, base: number, part: PartHeader) {
+/**
+ * The file holds only the steps from each point to the next, one axis after
+ * another, with the low and high bytes of wide numbers apart: that squeezes a
+ * quarter smaller. The sums may run over; the caller's array wraps them back.
+ */
+function unroll(bytes: Uint8Array, [start, length]: Slice, per: number, wide: boolean) {
+  const out = new Int32Array(length);
+  const count = length / per;
+  for (let axis = 0, k = start; axis < per; axis++) {
+    let sum = 0;
+    for (let i = axis; i < count * per; i += per, k++) {
+      let step = bytes[k];
+      if (wide) {
+        const folded = step | (bytes[k + length] << 8);
+        step = (folded >>> 1) ^ -(folded & 1);
+      }
+      sum = (sum + step) | 0;
+      out[i] = sum;
+    }
+  }
+  return out;
+}
+
+function unpack(bytes: Uint8Array, part: PartHeader) {
   const g = new THREE.BufferGeometry();
-  const packed = new Int16Array(buffer, base + part.pos[0], part.pos[1]);
+  const packed = new Int16Array(unroll(bytes, part.pos, 3, true));
   const position = new Float32Array(packed.length);
   for (let i = 0; i < packed.length; i++) position[i] = packed[i] * METRES;
   const count = packed.length / 3;
-  const small = new Int8Array(buffer, base + part.nrm[0], part.nrm[1]);
+  const small = new Int8Array(unroll(bytes, part.nrm, 3, false));
   // Four bytes per normal keeps the GPU's reads aligned.
   const normal = new Int8Array(count * 4);
   for (let i = 0; i < count; i++)
@@ -52,71 +76,89 @@ function unpack(buffer: ArrayBuffer, base: number, part: PartHeader) {
   g.setAttribute("normal", new THREE.BufferAttribute(normal, 4, true));
   g.setAttribute(
     "uv",
-    new THREE.BufferAttribute(new Uint16Array(buffer, base + part.uv[0], part.uv[1]), 2, true),
+    new THREE.BufferAttribute(new Uint16Array(unroll(bytes, part.uv, 2, true)), 2, true),
   );
   g.setAttribute(
     "skinIndex",
-    new THREE.BufferAttribute(new Uint8Array(buffer, base + part.ji[0], part.ji[1]), 4),
+    new THREE.BufferAttribute(new Uint8Array(unroll(bytes, part.ji, 4, false)), 4),
   );
   g.setAttribute(
     "skinWeight",
-    new THREE.BufferAttribute(new Uint8Array(buffer, base + part.jw[0], part.jw[1]), 4, true),
+    new THREE.BufferAttribute(new Uint8Array(unroll(bytes, part.jw, 4, false)), 4, true),
   );
   g.setIndex(
-    new THREE.BufferAttribute(new Uint16Array(buffer, base + part.idx[0], part.idx[1]), 1),
+    new THREE.BufferAttribute(new Uint16Array(unroll(bytes, part.idx, 1, true)), 1),
   );
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2);
   return g;
 }
 
-export async function loadSquad(base = "/match"): Promise<Squad> {
-  const textures = new THREE.TextureLoader();
-  const images = new THREE.ImageLoader();
-  const picture = async (name: string) => {
-    const map = await steady(`${base}/${name}.webp`, (url) => textures.loadAsync(url));
+function picture(file: Blob) {
+  return new Promise<HTMLImageElement>((done, fail) => {
+    const image = new Image();
+    const address = URL.createObjectURL(file);
+    image.onload = () => {
+      URL.revokeObjectURL(address);
+      done(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(address);
+      fail(new Error("A picture of the squad couldn't be read"));
+    };
+    image.src = address;
+  });
+}
+
+async function fetchSquad(phone: boolean, onShare: (share: number) => void): Promise<Squad> {
+  const get = downloads(phone ? SQUAD_BYTES.phone : SQUAD_BYTES.full, onShare);
+  const image = async (name: string) => picture(await get(pictureFile(name, phone)));
+  const texture = async (name: string) => {
+    const map = new THREE.Texture(await image(name));
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
+    map.needsUpdate = true;
     return map;
   };
   const [buffer, shade, trim, skins, hairs] = await Promise.all([
-    steady(`${base}/squad.bin`, async (url) => {
-      const r = await fetch(url);
-      if (!r.ok) throw new Error(`squad.bin: ${r.status}`);
-      return r.arrayBuffer();
-    }),
-    steady(`${base}/kit-shade.webp`, (url) => images.loadAsync(url)),
-    steady(`${base}/kit-trim.webp`, (url) => images.loadAsync(url)),
-    Promise.all(NAMES.map((n) => picture(`${n}-skin`))),
-    Promise.all(NAMES.map((n) => picture(`${n}-hair`))),
+    get(BODIES).then((file) => file.arrayBuffer()),
+    image("kit-shade"),
+    image("kit-trim"),
+    Promise.all(NAMES.map((n) => texture(`${n}-skin`))),
+    Promise.all(NAMES.map((n) => texture(`${n}-hair`))),
   ]);
   const size = new DataView(buffer).getUint32(0, true);
   const header: Header = JSON.parse(
     new TextDecoder().decode(new Uint8Array(buffer, 4, size)),
   );
-  const start = 4 + size;
+  const bytes = new Uint8Array(buffer, 4 + size);
   const models = Object.fromEntries(
     NAMES.map((name, i) => {
       const { joints, parts } = header.models[name];
       const model: Model = {
         joints: joints.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
         parents: header.parents,
-        skin: unpack(buffer, start, parts.skin),
-        kit: unpack(buffer, start, parts.kit),
-        hair: unpack(buffer, start, parts.hair),
+        skin: unpack(bytes, parts.skin),
+        kit: unpack(bytes, parts.kit),
+        hair: unpack(bytes, parts.hair),
         skinMap: skins[i],
         hairMap: hairs[i],
       };
       return [name, model];
     }),
   ) as Record<ModelName, Model>;
-  const relief = new THREE.Texture(shade as HTMLImageElement);
+  const relief = new THREE.Texture(shade);
   relief.needsUpdate = true;
-  return {
-    models,
-    shade: shade as HTMLImageElement,
-    trim: trim as HTMLImageElement,
-    relief,
-  };
+  return { models, shade, trim, relief };
+}
+
+let squad: Promise<Squad> | null = null;
+/** Once here they stay, in case the stadium has to open a second time. */
+export function loadSquad(phone: boolean, onShare: (share: number) => void): Promise<Squad> {
+  squad ??= fetchSquad(phone, onShare).catch((error) => {
+    squad = null;
+    throw error;
+  });
+  return squad;
 }
 
 /* ---------- Kits ---------- */

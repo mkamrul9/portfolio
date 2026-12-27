@@ -46,7 +46,8 @@ import {
   rest,
   type Pose,
 } from "./poses";
-import { LEFT, Player, RIGHT, blob } from "./player";
+import { isPhone } from "./files";
+import { LEFT, Player, RIGHT, blob, matter } from "./player";
 import { kitTexture, loadSquad, type KitDesign, type ModelName } from "./squad";
 import {
   Agent,
@@ -183,18 +184,20 @@ export async function createStage(
     /** For graphics that gave up on the full version. */
     light: boolean;
     onStep: (step: string) => void;
+    /** 0…1 on the way to the first picture. */
+    onShare: (share: number) => void;
   },
 ) {
-  const { font, light, onStep } = options;
+  const { font, light, onStep, onShare } = options;
   let { reduced } = options;
   // Downloads while the graphics card starts up and the ground is built.
-  const arriving = loadSquad();
+  const small = isPhone();
+  const arriving = loadSquad(small, (share) => onShare(share * 0.7));
   arriving.catch(() => {});
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const modest = small || light || (navigator.hardwareConcurrency || 8) <= 4;
-  // Live shadows cost a phone with little memory more than they show.
-  const { deviceMemory = 8 } = navigator as Navigator & { deviceMemory?: number };
-  const painted = light || (small && deviceMemory <= 4);
+  // On a phone's screen live shadows and a sheen on the skin cost far more than
+  // they show: preparing them can keep its graphics chip busy for many seconds.
+  const plain = small || light;
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: !light,
@@ -236,7 +239,7 @@ export async function createStage(
   const sun = new THREE.DirectionalLight();
   // A soft light from behind picks the players out from the grass.
   const rim = new THREE.DirectionalLight();
-  sun.castShadow = !painted;
+  sun.castShadow = !plain;
   sun.shadow.mapSize.setScalar(modest ? 1024 : 2048);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.025;
@@ -281,13 +284,15 @@ export async function createStage(
     number: string,
     look: { skin?: number; gloves?: boolean; name?: string; sharp?: boolean } = {},
   ) => {
-    const kit = kitTexture(squad, font, design, number, look.name, look.sharp ? 1024 : 512);
+    const kit = kitTexture(squad, font, design, number, look.name, look.sharp && !small ? 1024 : 512);
     const player = new Player(squad.models[model], kit, {
       ...look,
       relief: modest ? undefined : squad.relief,
+      plain,
     });
     people.push(player);
     scene.add(player.root);
+    onShare(0.7 + (people.length / (BLUES.length + REDS.length + 3)) * 0.2);
     // Dressing two teams takes a moment; let the page breathe in between.
     await pause();
     return player;
@@ -321,7 +326,7 @@ export async function createStage(
 
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(BALL_RADIUS, 32, 20),
-    new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 }),
+    matter(plain, 0.45, { map: ballTexture() }),
   );
   ball.castShadow = true;
   const ballPatch = blob(0.17);
@@ -1120,7 +1125,7 @@ export async function createStage(
   if (/swiftshader|llvmpipe|basic render|software/i.test(card)) {
     quality = 0.8;
     paintShadows();
-  } else if (painted) paintShadows();
+  } else if (plain) paintShadows();
   onStep(`players dressed, drawn by ${card || "an unnamed chip"}`);
 
   /**
@@ -1139,7 +1144,7 @@ export async function createStage(
     ]);
     scene.traverse((o) => {
       const material = (o as THREE.Mesh).material as THREE.Material | undefined;
-      const map = (material as THREE.MeshStandardMaterial | undefined)?.map;
+      const map = (material as THREE.MeshLambertMaterial | undefined)?.map;
       if (map) renderer.initTexture(map);
     });
     render(0);
@@ -1152,6 +1157,7 @@ export async function createStage(
       throw new Error(`The graphics chip refused ${refused.length} programs`);
   }
   await warm();
+  onStep(`${renderer.info.programs?.length ?? 0} programs, ${renderer.info.render.triangles} triangles`);
 
   /* ---------- Penalty input ---------- */
 

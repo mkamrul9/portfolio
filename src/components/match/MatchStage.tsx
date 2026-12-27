@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { preload } from "react-dom";
 import { ChevronsRight, Pause, Play } from "lucide-react";
-import { SQUAD_FILES } from "./files";
 import { openReport } from "./report";
 import type { Dot, ShotResult, Stadium, Stage } from "./stage";
 import { clamp, minuteAt, type Vec3 } from "./tape";
@@ -66,6 +64,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
   const radar = useRef<HTMLCanvasElement>(null);
   const wipe = useRef<HTMLDivElement>(null);
   const minute = useRef<HTMLSpanElement>(null);
+  const loading = useRef<HTMLParagraphElement>(null);
   const controls = useRef({ play: () => {}, pause: () => {}, next: () => {} });
   const [playing, setPlaying] = useState(false);
   const [score, setScore] = useState({ goals: 0, stops: 0 });
@@ -305,13 +304,6 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     const report = openReport(field);
     report.note("page awake");
 
-    // The words are already on screen; the teams come out when they're ready.
-    // The squad's files and the stage's code download together.
-    for (const file of SQUAD_FILES)
-      preload(`/match/${file}`, {
-        as: file.endsWith(".bin") ? "fetch" : "image",
-        crossOrigin: "anonymous",
-      });
     const family = `${getComputedStyle(html).getPropertyValue("--font-display").trim()}, Arial, sans-serif`;
     const show = {
       font: family,
@@ -403,6 +395,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         own.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
         if (tries > 1 || !("WebGL2RenderingContext" in window)) {
           // The drawing plays on.
+          if (loading.current) loading.current.textContent = "This device can’t show it in 3D";
           story.dataset.flat = "";
           return;
         }
@@ -453,6 +446,10 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
           ...show,
           light,
           onStep: report.note,
+          onShare: (share) => {
+            if (loading.current)
+              loading.current.textContent = `The 3D match is loading: ${Math.round(share * 100)}%`;
+          },
           // The clock on the wall isn't his until he's out there.
           onTick: (time, ball, dots) => {
             if (built && stage === built) tick(time, ball, dots);
@@ -508,7 +505,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         <canvas ref={board} className="match-sketch" aria-hidden="true" />
         <canvas ref={canvas} className="match-canvas" aria-hidden="true" />
         <div className="match-shade" aria-hidden="true" />
-        <p className="match-loading" aria-hidden="true">
+        <p className="match-loading" ref={loading} aria-hidden="true">
           The 3D match is loading
         </p>
         {call && (
