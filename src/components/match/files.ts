@@ -28,11 +28,29 @@ export const SQUAD_BYTES = { phone: 924835, full: 1238097 };
 
 export const isPhone = () => Math.min(window.innerWidth, window.innerHeight) < 700;
 
+const FILM_KEY = "match-film";
+const FOR_NOW = 3 * 24 * 3600 * 1000;
+/** Whether this phone couldn't draw the stadium lately, and gets the film. */
+export function needsFilm() {
+  try {
+    return Date.now() - Number(localStorage.getItem(FILM_KEY)) < FOR_NOW;
+  } catch {
+    return false;
+  }
+}
+export function rememberFilm() {
+  try {
+    localStorage.setItem(FILM_KEY, String(Date.now()));
+  } catch {
+    // Then it finds out again next time.
+  }
+}
+
 /**
  * Runs in the page's head. The squad sets off once the page has everything it
  * needs itself: on a phone that's seconds before the 3D code can ask for it.
  */
-export const squadScript = `location.pathname==='/'&&addEventListener('load',()=>(Math.min(innerWidth,innerHeight)<700?${JSON.stringify(squadFiles(true))}:${JSON.stringify(squadFiles(false))}).forEach(f=>{const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.fetchPriority='low';l.href=f;document.head.append(l)}))`;
+export const squadScript = `location.pathname==='/'&&addEventListener('load',()=>Date.now()-localStorage.getItem('${FILM_KEY}')<${FOR_NOW}||(Math.min(innerWidth,innerHeight)<700?${JSON.stringify(squadFiles(true))}:${JSON.stringify(squadFiles(false))}).forEach(f=>{const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.fetchPriority='low';l.href=f;document.head.append(l)}))`;
 
 const TRIES = 4;
 /** Not a byte from any of the files for this long: something is stuck. */

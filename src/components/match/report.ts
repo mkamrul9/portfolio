@@ -4,7 +4,7 @@
  */
 export function openReport(field: HTMLElement) {
   if (!new URLSearchParams(window.location.search).has("why"))
-    return { note: () => {}, close: () => {} };
+    return { on: false, note: () => {}, close: () => {} };
   const sheet = document.createElement("pre");
   sheet.className = "match-why";
   const { deviceMemory } = navigator as Navigator & { deviceMemory?: number };
@@ -19,6 +19,7 @@ export function openReport(field: HTMLElement) {
   write();
   field.append(sheet);
   return {
+    on: true,
     note(line: string) {
       lines.push(`${(performance.now() / 1000).toFixed(1)} s  ${line}`);
       write();

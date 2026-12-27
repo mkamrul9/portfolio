@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronsRight, Pause, Play } from "lucide-react";
+import { isPhone, needsFilm, rememberFilm } from "./files";
 import { openReport } from "./report";
 import type { Dot, ShotResult, Stadium, Stage } from "./stage";
 import { clamp, minuteAt, type Vec3 } from "./tape";
 
 /** The stadium's code sets off with the page, not once React is awake. */
 const stadiumCode = () => import("./stage");
-if (typeof window !== "undefined") stadiumCode().catch(() => {});
+if (typeof window !== "undefined" && !needsFilm()) stadiumCode().catch(() => {});
 
 /** Remembers, for this visit, that this phone needs the lighter stadium. */
 const LIGHT_KEY = "match-light";
@@ -348,9 +349,45 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         if (gone) return;
         sketch = createBoard(board.current!, { ...show, night: isNight(), reduced: still });
         made.add(sketch);
-        if (!("ready" in story.dataset)) take(sketch);
+        if (!("ready" in story.dataset) && !("film" in story.dataset)) take(sketch);
       })
       .catch((error) => console.warn("The drawing board got lost:", error));
+
+    const say = (text: string) => {
+      if (loading.current) loading.current.textContent = text;
+    };
+    /** Nothing better is coming: the drawing plays on. */
+    const settle = () => {
+      say("This device can’t show it in 3D");
+      story.dataset.flat = "";
+    };
+
+    /* Phones that can't draw the stadium get the match on film, shot in it. */
+    const filmable = () => isPhone() && window.innerHeight > window.innerWidth;
+    let rolling = false;
+    const roll = async (): Promise<void> => {
+      if (gone || rolling) return;
+      rolling = true;
+      say("The match is loading");
+      try {
+        const { createFilm } = await import("./film");
+        const film = await createFilm(field, { ...show, night: isNight(), reduced: still });
+        if (gone) return film.dispose();
+        made.add(film);
+        take(film);
+        story.dataset.film = "";
+        report.note("the film is on");
+      } catch (error) {
+        if (gone) return;
+        report.note(`film: ${error instanceof Error ? error.message : String(error)}`);
+        if (error instanceof DOMException && error.name === "NotAllowedError") {
+          // Saving battery or data, it only plays after a tap.
+          rolling = false;
+          say("Tap for the real match");
+          window.addEventListener("pointerup", () => void roll(), { once: true });
+        } else settle();
+      }
+    };
 
     /*
      * The stadium. A phone can take its graphics away at any moment, for another
@@ -392,13 +429,14 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
           built.dispose();
         }
         // Hands the memory back before anyone tries again.
-        own.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
-        if (tries > 1 || !("WebGL2RenderingContext" in window)) {
-          // The drawing plays on.
-          if (loading.current) loading.current.textContent = "This device can’t show it in 3D";
-          story.dataset.flat = "";
+        const context = own.getContext("webgl2");
+        context?.getExtension("WEBGL_lose_context")?.loseContext();
+        if (filmable() && (tries > 0 || !context)) {
+          rememberFilm();
+          void roll();
           return;
         }
+        if (tries > 1 || !("WebGL2RenderingContext" in window)) return settle();
         try {
           sessionStorage.setItem(LIGHT_KEY, "1");
         } catch {
@@ -446,10 +484,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
           ...show,
           light,
           onStep: report.note,
-          onShare: (share) => {
-            if (loading.current)
-              loading.current.textContent = `The 3D match is loading: ${Math.round(share * 100)}%`;
-          },
+          onShare: (share) => say(`The 3D match is loading: ${Math.round(share * 100)}%`),
           // The clock on the wall isn't his until he's out there.
           onTick: (time, ball, dots) => {
             if (built && stage === built) tick(time, ball, dots);
@@ -471,7 +506,9 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     } catch {
       // Then it finds out again.
     }
-    void raise(light, 0);
+    // With ?why it tries the stadium again, to tell what happens.
+    if (filmable() && needsFilm() && !report.on) void roll();
+    else void raise(light, 0);
 
     return () => {
       gone = true;
