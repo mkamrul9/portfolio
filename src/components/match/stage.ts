@@ -180,7 +180,9 @@ export async function createStage(
   },
 ) {
   const { font, reduced } = options;
-  const squad = await loadSquad();
+  // Downloads while the graphics card starts up and the ground is built.
+  const arriving = loadSquad();
+  arriving.catch(() => {});
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const modest = small || (navigator.hardwareConcurrency || 8) <= 4;
   const renderer = new THREE.WebGLRenderer({
@@ -254,6 +256,7 @@ export async function createStage(
 
   /* ---------- Players ---------- */
 
+  const squad = await arriving;
   const people: Player[] = [];
   const pause = () => new Promise<void>((done) => window.setTimeout(done));
   const cast = async (

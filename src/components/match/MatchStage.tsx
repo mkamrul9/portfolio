@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { ChevronsRight, Pause, Play } from "lucide-react";
+import { SQUAD_FILES } from "./files";
 import type { Dot, ShotResult, Stage } from "./stage";
 import { clamp, minuteAt, type Vec3 } from "./tape";
 
@@ -258,6 +260,17 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     measure();
 
     // The words are already on screen; the teams come out when they're ready.
+    // The graphics card, the squad's files and the stage's code start together.
+    view.getContext("webgl2", {
+      antialias: true,
+      premultipliedAlpha: true,
+      powerPreference: "high-performance",
+    });
+    for (const file of SQUAD_FILES)
+      preload(`/match/${file}`, {
+        as: file.endsWith(".bin") ? "fetch" : "image",
+        crossOrigin: "anonymous",
+      });
     (async () => {
       const font = getComputedStyle(html).getPropertyValue("--font-display");
       const family = `${font.trim()}, Arial, sans-serif`;

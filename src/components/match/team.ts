@@ -271,7 +271,8 @@ export class Agent {
     const toLens = Math.hypot(this.x - eye[0], this.z - eye[1]);
     this.player.root.visible =
       scene.sees(this.x, this.z) &&
-      toLens > 2.4 &&
+      // Up close, an arm can still swing in from somebody out of the picture.
+      toLens > (job ? 2.4 : 3.8) &&
       (!!job || toLens > 5 || !clearView(this.x, this.z, eye, hero, 0.8, 1.5));
     if (!this.player.root.visible) {
       this.player.settle();
