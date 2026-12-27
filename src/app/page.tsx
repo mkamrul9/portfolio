@@ -17,7 +17,7 @@ export default function Home() {
           <Notes />
         </div>
       </main>
-      <Footer />
+      <Footer home />
     </>
   );
 }

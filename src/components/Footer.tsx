@@ -42,7 +42,9 @@ const net = (() => {
 })();
 
 /** The page ends where the match does: with the ball in the far goal. */
-export default function Footer() {
+/** `home`: the sections are on this very page, so its links only scroll. */
+export default function Footer({ home = false }: { home?: boolean }) {
+  const to = (href: string) => (home ? href.replace("/#", "#") : href);
   return (
     <footer className="site-footer">
       <div className="wrap">
@@ -64,7 +66,7 @@ export default function Footer() {
             <ul>
               {site.map(({ name, href }) => (
                 <li key={name}>
-                  <a href={href}>{name}</a>
+                  <a href={to(href)}>{name}</a>
                 </li>
               ))}
             </ul>
@@ -111,7 +113,7 @@ export default function Footer() {
       <div className="footer-foot">
         <div className="wrap">
           <p>© {new Date().getFullYear()} Kamrul Islam</p>
-          <a className="quiet-link" href="/#home">
+          <a className="quiet-link" href={to("/#home")}>
             Back to kick-off <ArrowUp size={15} aria-hidden="true" />
           </a>
         </div>

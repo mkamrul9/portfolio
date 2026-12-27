@@ -435,7 +435,8 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         window.clearTimeout(rescue);
         lost = false;
         report.note("graphics back");
-        if (built) built.warm().then(enter, giveUp);
+        // The renderer hears of it after us, and has to pick itself up first.
+        window.setTimeout(() => void built?.warm().then(enter, giveUp));
       });
       try {
         const [{ createStage }] = await Promise.all([

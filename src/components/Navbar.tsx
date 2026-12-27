@@ -16,6 +16,9 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [active, setActive] = useState("#home");
   const current = pathname?.startsWith("/blog") ? "/blog" : active;
+  // At home a bare #name only scrolls. With "/" in front, a visitor whose link
+  // came with extras (Facebook adds some) would load the whole page again.
+  const to = (href: string) => (href.startsWith("#") && pathname !== "/" ? `/${href}` : href);
   useEffect(() => {
     const sections = [
       "home",
@@ -57,7 +60,7 @@ export default function Navbar() {
     <header className="site-header">
       <nav aria-label="Main navigation" className="wrap nav-inner">
         <a
-          href="/#home"
+          href={to("#home")}
           className="brand"
           aria-label="Kamrul Islam home"
           onClick={() => setIsOpen(false)}
@@ -69,7 +72,7 @@ export default function Navbar() {
           {links.map((link) => (
             <a
               key={link.href}
-              href={link.href.startsWith("#") ? `/${link.href}` : link.href}
+              href={to(link.href)}
               aria-current={current === link.href ? "location" : undefined}
             >
               {link.name}
@@ -78,7 +81,7 @@ export default function Navbar() {
         </div>
         <div className="nav-actions">
           <ThemeToggle />
-          <a className="nav-contact" href="/#contact">
+          <a className="nav-contact" href={to("#contact")}>
             Get in touch <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>
@@ -96,7 +99,7 @@ export default function Navbar() {
             {[...links, { name: "Contact", href: "#contact" }].map((link) => (
               <a
                 key={link.href}
-                href={link.href.startsWith("#") ? `/${link.href}` : link.href}
+                href={to(link.href)}
                 aria-current={current === link.href ? "location" : undefined}
                 onClick={() => setIsOpen(false)}
               >
