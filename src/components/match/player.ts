@@ -1,402 +1,322 @@
 import * as THREE from "three";
-import { bump, clamp, lerp, smooth } from "./choreography";
+import { clamp, lerp } from "./tape";
+import { GAITS, pureGait, rest, type Pose } from "./poses";
+import type { Model } from "./squad";
 
-/**
- * A small articulated footballer. Angles are radians; for limbs, positive
- * means "forward", for knees and elbows positive means "bent".
- */
-export type Pose = {
-  hipL: number;
-  hipR: number;
-  kneeL: number;
-  kneeR: number;
-  splayL: number;
-  splayR: number;
-  armL: number;
-  armR: number;
-  outL: number;
-  outR: number;
-  elbowL: number;
-  elbowR: number;
-  lean: number;
-  twist: number;
-  nod: number;
-  /** Whole-body tilt: back/forward and side to side. */
-  pitch: number;
-  roll: number;
-  /** Extra height above wherever the feet touch the grass. */
-  lift: number;
-  /** 0 = stand on feet, 1 = pelvis at `floor` height (slides, falls, dives). */
-  down: number;
-  floor: number;
-};
+const enum B {
+  Hips,
+  Spine,
+  Chest,
+  Neck,
+  Head,
+  ShoulderL,
+  ArmL,
+  ForeL,
+  HandL,
+  ShoulderR,
+  ArmR,
+  ForeR,
+  HandR,
+  ThighL,
+  ShinL,
+  FootL,
+  ToeL,
+  ThighR,
+  ShinR,
+  FootR,
+  ToeR,
+}
+const BONES = 21;
 
-const REST: Pose = {
-  hipL: 0.06,
-  hipR: 0.02,
-  kneeL: 0.12,
-  kneeR: 0.08,
-  splayL: 0.1,
-  splayR: 0.1,
-  armL: 0.05,
-  armR: 0.05,
-  outL: 0.2,
-  outR: 0.2,
-  elbowL: 0.35,
-  elbowR: 0.35,
-  lean: 0.05,
-  twist: 0,
-  nod: 0,
-  pitch: 0,
-  roll: 0,
-  lift: 0,
-  down: 0,
-  floor: 0.3,
-};
-export const rest = (): Pose => ({ ...REST });
-
-/** Blend part of a pose on top of another. */
-export function blend(pose: Pose, over: Partial<Pose>, k: number): Pose {
-  if (k <= 0) return pose;
-  for (const key in over) {
-    const name = key as keyof Pose;
-    pose[name] = lerp(pose[name], over[name]!, k);
+/** Matrices are written straight into the bone texture, with no bone objects to update. */
+class FlatSkeleton extends THREE.Skeleton {
+  update() {
+    if (this.boneTexture) this.boneTexture.needsUpdate = true;
   }
-  return pose;
 }
 
-export function run(phase: number, effort: number): Pose {
-  const pose = rest();
-  const s = Math.sin(phase);
-  const c = Math.cos(phase);
-  return blend(
-    pose,
-    {
-      hipL: 0.22 + s * 0.85,
-      hipR: 0.22 - s * 0.85,
-      kneeL: 0.3 + 1.25 * Math.max(0, c) ** 1.3,
-      kneeR: 0.3 + 1.25 * Math.max(0, -c) ** 1.3,
-      splayL: 0.05,
-      splayR: 0.05,
-      armL: -s * 0.95,
-      armR: s * 0.95,
-      outL: 0.22,
-      outR: 0.22,
-      elbowL: 1.35,
-      elbowR: 1.35,
-      lean: 0.24,
-      twist: s * 0.18,
-      nod: -0.12,
-      lift: 0.05 * Math.abs(c),
-    },
-    clamp(effort),
+const DOWN = new THREE.Vector3(0, -1, 0);
+const HINGE = new THREE.Vector3(-1, 0, 0);
+
+/** Rotation that takes a limb's rest direction (and hinge) to hanging straight down. */
+function straighten(dir: THREE.Vector3, hinge?: THREE.Vector3) {
+  if (!hinge) return new THREE.Quaternion().setFromUnitVectors(dir, DOWN);
+  const basis = (d: THREE.Vector3, h: THREE.Vector3) =>
+    new THREE.Matrix4().makeBasis(d, h, new THREE.Vector3().crossVectors(d, h));
+  return new THREE.Quaternion().setFromRotationMatrix(
+    basis(DOWN, HINGE).multiply(basis(dir, hinge).transpose()),
   );
 }
 
-/** Right-footed strike. `u` runs -1 (wind-up) → 0 (contact) → 1 (follow-through). */
-export function kick(pose: Pose, u: number, power = 1): Pose {
-  if (u <= -1 || u >= 1) return pose;
-  const weight = bump(u, -1, 0, 1) ** 0.5;
-  const windup = 1 - smooth(-0.55, 0, u);
-  const follow = smooth(0, 0.55, u);
-  return blend(
-    pose,
-    {
-      hipR: lerp(lerp(0.35, -0.95 * power, windup), 1.35 * power, follow),
-      kneeR: lerp(lerp(0.15, 1.5 * power, windup), 0.25, follow),
-      hipL: 0.12,
-      kneeL: 0.35,
-      armL: lerp(-0.5, 0.9, smooth(-0.5, 0.5, u)),
-      outL: 0.95 * power,
-      armR: lerp(0.4, -0.7, smooth(-0.5, 0.5, u)),
-      outR: 0.5,
-      lean: lerp(-0.12, 0.2, follow),
-      twist: lerp(-0.35, 0.35, smooth(-0.6, 0.5, u)) * power,
-    },
-    weight,
-  );
-}
+type Fit = {
+  align: (THREE.Quaternion | null)[];
+  offset: THREE.Vector3[];
+  heights: number[][];
+};
+const fits = new WeakMap<Model, Fit>();
+const STEPS = 16;
 
-export const SLIDE: Partial<Pose> = {
-  pitch: -1.15,
-  hipR: 0.42,
-  kneeR: 0.05,
-  hipL: 0.75,
-  kneeL: 1.75,
-  lean: 0.45,
-  armL: -0.9,
-  outL: 0.9,
-  elbowL: 0.2,
-  armR: 0.7,
-  outR: 0.8,
-  elbowR: 0.4,
-  nod: 0.3,
-  down: 1,
-  floor: 0.24,
-};
-export const TUMBLE: Partial<Pose> = {
-  pitch: 1.25,
-  hipL: -0.2,
-  kneeL: 0.7,
-  hipR: 0.3,
-  kneeR: 0.9,
-  armL: 2.4,
-  armR: 2.6,
-  outL: 0.4,
-  outR: 0.4,
-  elbowL: 0.3,
-  elbowR: 0.3,
-  lean: 0,
-  nod: -0.4,
-  down: 1,
-  floor: 0.28,
-};
-export const LUNGE: Partial<Pose> = {
-  hipR: 1.05,
-  kneeR: 0.35,
-  hipL: -0.55,
-  kneeL: 0.75,
-  lean: 0.35,
-  armL: 0.8,
-  outL: 0.9,
-  armR: -0.6,
-  outR: 0.9,
-};
-export const CROUCH: Partial<Pose> = {
-  hipL: 0.6,
-  hipR: 0.6,
-  kneeL: 0.95,
-  kneeR: 0.95,
-  splayL: 0.3,
-  splayR: 0.3,
-  outL: 0.75,
-  outR: 0.75,
-  elbowL: 0.7,
-  elbowR: 0.7,
-  lean: 0.4,
-  nod: -0.3,
-};
-export const SPREAD: Partial<Pose> = {
-  splayL: 0.52,
-  splayR: 0.52,
-  outL: 1,
-  outR: 1,
-  lean: 0.3,
-  nod: 0.45,
-};
-export const CHEER: Partial<Pose> = {
-  armL: 0.2,
-  armR: 0.2,
-  outL: 2.5,
-  outR: 2.5,
-  elbowL: 0.25,
-  elbowR: 0.25,
-  lean: -0.12,
-  nod: -0.3,
-};
-/** Hands on hips: beaten. */
-export const BEATEN: Partial<Pose> = {
-  outL: 0.75,
-  outR: 0.75,
-  armL: -0.25,
-  armR: -0.25,
-  elbowL: 1.5,
-  elbowR: 1.5,
-  lean: 0.18,
-  nod: 0.35,
-};
+// Scratch shared by every player: a pose is solved and written out in one go.
+const Q = Array.from({ length: BONES }, () => new THREE.Quaternion());
+const P = Array.from({ length: BONES }, () => new THREE.Vector3());
+const euler = new THREE.Euler();
+const local = new THREE.Quaternion();
+const limb = new THREE.Quaternion();
+const lower = new THREE.Quaternion();
+const body = new THREE.Quaternion();
+const point = new THREE.Vector3();
+const matrix = new THREE.Matrix4();
 
-const THIGH = 0.43;
-const SHIN = 0.43;
-const FOOT = 0.07;
-
-export type Kit = {
-  shirt: number;
-  shorts: number;
-  socks: number;
-  trim: number;
-  skin: number;
-  hair: number;
-  beard?: boolean;
-  number?: string;
-  name?: string;
-  gloves?: boolean;
-};
-
-const geo = {
-  torso: new THREE.CylinderGeometry(0.235, 0.18, 0.5, 14, 1),
-  shoulders: new THREE.SphereGeometry(0.235, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-  shorts: new THREE.CylinderGeometry(0.185, 0.215, 0.24, 14),
-  shortLeg: new THREE.CylinderGeometry(0.105, 0.125, 0.25, 10),
-  thigh: new THREE.CapsuleGeometry(0.078, THIGH - 0.1, 3, 10),
-  shin: new THREE.CapsuleGeometry(0.066, SHIN - 0.12, 3, 10),
-  boot: new THREE.BoxGeometry(0.11, 0.09, 0.27),
-  sleeve: new THREE.CylinderGeometry(0.066, 0.082, 0.2, 10),
-  upperArm: new THREE.CapsuleGeometry(0.05, 0.2, 3, 8),
-  foreArm: new THREE.CapsuleGeometry(0.044, 0.2, 3, 8),
-  hand: new THREE.SphereGeometry(0.056, 8, 6),
-  neck: new THREE.CylinderGeometry(0.06, 0.07, 0.12, 8),
-  head: new THREE.SphereGeometry(0.15, 18, 14),
-  hair: new THREE.SphereGeometry(0.163, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.46),
-  quiff: new THREE.SphereGeometry(0.1, 12, 8),
-  beard: new THREE.SphereGeometry(0.146, 16, 8, 0, Math.PI, Math.PI * 0.67, Math.PI * 0.31),
-  moustache: new THREE.CapsuleGeometry(0.013, 0.07, 3, 8).rotateZ(Math.PI / 2),
-  mouth: new THREE.CapsuleGeometry(0.008, 0.045, 3, 8).rotateZ(Math.PI / 2),
-  nose: new THREE.SphereGeometry(0.022, 6, 5),
-  eye: new THREE.SphereGeometry(0.015, 6, 5),
-  print: new THREE.PlaneGeometry(0.36, 0.42),
-};
-const materials = new Map<number, THREE.MeshLambertMaterial>();
-const paint = (color: number) => {
-  let m = materials.get(color);
-  if (!m) materials.set(color, (m = new THREE.MeshLambertMaterial({ color })));
-  return m;
-};
-
-function shirtPrint(kit: Kit, font: string) {
-  const c = document.createElement("canvas");
-  c.width = 220;
-  c.height = 256;
-  const g = c.getContext("2d")!;
-  g.fillStyle = `#${kit.trim.toString(16).padStart(6, "0")}`;
-  g.textAlign = "center";
-  if (kit.name) {
-    g.font = `800 36px ${font}`;
-    g.fillText(kit.name, 110, 44, 200);
-  }
-  g.font = `800 200px ${font}`;
-  g.fillText(kit.number!, 110, 216);
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  return new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.2 });
-}
+const turn = (x: number, y: number, z: number, order: THREE.EulerOrder = "YXZ") =>
+  local.setFromEuler(euler.set(x, y, z, order));
 
 export class Player {
   readonly root = new THREE.Group();
-  private body = new THREE.Group();
-  private chest = new THREE.Group();
-  private head = new THREE.Group();
-  private hips: THREE.Group[] = [];
-  private knees: THREE.Group[] = [];
-  private arms: THREE.Group[] = [];
-  private elbows: THREE.Group[] = [];
-  private printMaterial?: THREE.MeshLambertMaterial;
+  readonly skin: THREE.MeshStandardMaterial;
+  readonly handL = new THREE.Vector3();
+  readonly handR = new THREE.Vector3();
+  readonly chest = new THREE.Vector3();
+  readonly hips = new THREE.Vector3();
+  private skeleton: FlatSkeleton;
+  private fit: Fit;
+  private gloves: THREE.Mesh[] = [];
+  private lowL = 0;
+  private lowR = 0;
 
-  constructor(kit: Kit, font: string) {
-    const add = (
-      parent: THREE.Object3D,
-      g: THREE.BufferGeometry,
-      color: number,
-      x: number,
-      y: number,
-      z: number,
-    ) => {
-      const mesh = new THREE.Mesh(g, paint(color));
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      parent.add(mesh);
-      return mesh;
+  constructor(
+    private model: Model,
+    private kit: THREE.Texture,
+    look: { skin?: number; gloves?: boolean } = {},
+  ) {
+    this.skeleton = new FlatSkeleton(
+      Array.from({ length: BONES }, () => new THREE.Bone()),
+    );
+    this.skeleton.computeBoneTexture();
+    this.skin = new THREE.MeshStandardMaterial({
+      map: model.skinMap,
+      color: look.skin ?? 0xffffff,
+      roughness: 0.62,
+    });
+    const cloth = new THREE.MeshStandardMaterial({
+      map: kit,
+      roughness: 0.82,
+      side: THREE.DoubleSide,
+    });
+    const hair = new THREE.MeshStandardMaterial({
+      map: model.hairMap,
+      roughness: 0.7,
+      side: THREE.DoubleSide,
+      alphaTest: 0.45,
+      alphaToCoverage: true,
+    });
+    const add = (g: THREE.BufferGeometry, m: THREE.Material, shadow: boolean) => {
+      const mesh = new THREE.SkinnedMesh(g, m);
+      mesh.bindMode = THREE.DetachedBindMode;
+      mesh.bind(this.skeleton, new THREE.Matrix4());
+      mesh.frustumCulled = false;
+      mesh.castShadow = shadow;
+      mesh.receiveShadow = shadow;
+      this.root.add(mesh);
     };
-    this.root.add(this.body);
-    add(this.body, geo.shorts, kit.shorts, 0, 0.03, 0).scale.z = 0.72;
-    this.chest.position.y = 0.1;
-    this.body.add(this.chest);
-    add(this.chest, geo.torso, kit.shirt, 0, 0.25, 0).scale.z = 0.66;
-    add(this.chest, geo.shoulders, kit.shirt, 0, 0.49, 0).scale.set(1, 0.36, 0.66);
-    add(this.chest, geo.neck, kit.skin, 0, 0.6, 0);
-    if (kit.number) {
-      this.printMaterial = shirtPrint(kit, font);
-      const back = new THREE.Mesh(geo.print, this.printMaterial);
-      back.position.set(0, 0.29, -0.163);
-      back.rotation.set(0.07, Math.PI, 0);
-      this.chest.add(back);
+    add(model.skin, this.skin, true);
+    add(model.kit, cloth, true);
+    add(model.hair, hair, false);
+    if (look.gloves) {
+      const shape = new THREE.SphereGeometry(0.082, 12, 9).scale(0.85, 0.9, 1.15);
+      const paint = new THREE.MeshStandardMaterial({ color: 0xf4f4ee, roughness: 0.7 });
+      for (let i = 0; i < 2; i++) {
+        const glove = new THREE.Mesh(shape, paint);
+        glove.castShadow = true;
+        this.gloves.push(glove);
+        this.root.add(glove);
+      }
     }
-
-    this.head.position.y = 0.76;
-    this.chest.add(this.head);
-    add(this.head, geo.head, kit.skin, 0, 0, 0).scale.set(0.94, 1.08, 1);
-    const hair = add(this.head, geo.hair, kit.hair, 0, 0.025, -0.022);
-    hair.rotation.x = -0.32;
-    add(this.head, geo.nose, kit.skin, 0, -0.012, 0.152);
-    add(this.head, geo.eye, 0x1b1512, -0.052, 0.02, 0.136);
-    add(this.head, geo.eye, 0x1b1512, 0.052, 0.02, 0.136);
-    if (kit.beard) {
-      const quiff = add(this.head, geo.quiff, kit.hair, 0.02, 0.135, 0.05);
-      quiff.scale.set(1.25, 0.62, 1);
-      quiff.rotation.z = -0.2;
-      // Half-sphere faces +z: chin and jaw only, with the mouth left clear.
-      const stubble = 0x2c1d15;
-      add(this.head, geo.beard, stubble, 0, 0, 0.01).scale.set(1.01, 1.16, 1.03);
-      add(this.head, geo.moustache, stubble, 0, -0.045, 0.142);
-      add(this.head, geo.mouth, 0x8a4a3c, 0, -0.071, 0.135);
-    }
-
-    for (const side of [1, -1]) {
-      const hip = new THREE.Group();
-      hip.position.set(side * 0.1, -0.03, 0);
-      const knee = new THREE.Group();
-      knee.position.y = -THIGH;
-      hip.add(knee);
-      add(hip, geo.thigh, kit.skin, 0, -THIGH / 2, 0);
-      add(hip, geo.shortLeg, kit.shorts, 0, -0.1, 0);
-      add(knee, geo.shin, kit.socks, 0, -SHIN / 2 + 0.02, 0);
-      add(knee, geo.boot, 0xf6f4ec, 0, -SHIN - 0.02, 0.055);
-      this.body.add(hip);
-      this.hips.push(hip);
-      this.knees.push(knee);
-
-      const arm = new THREE.Group();
-      arm.position.set(side * 0.25, 0.5, 0);
-      const elbow = new THREE.Group();
-      elbow.position.y = -0.28;
-      arm.add(elbow);
-      add(arm, geo.upperArm, kit.skin, 0, -0.14, 0);
-      add(arm, geo.sleeve, kit.shirt, 0, -0.08, 0);
-      add(elbow, geo.foreArm, kit.gloves ? kit.shirt : kit.skin, 0, -0.12, 0);
-      add(elbow, geo.hand, kit.gloves ? 0xf6f4ec : kit.skin, 0, -0.27, 0).scale.setScalar(
-        kit.gloves ? 1.6 : 1,
-      );
-      this.chest.add(arm);
-      this.arms.push(arm);
-      this.elbows.push(elbow);
-    }
+    this.fit = fits.get(model) ?? this.measure();
     this.apply(rest());
   }
 
-  place(x: number, z: number, dirX: number, dirZ: number, spin = 0) {
+  /** Limb directions and the bounce of each gait, worked out once per body. */
+  private measure(): Fit {
+    const { joints, parents } = this.model;
+    const dir = (a: B, b: B) =>
+      new THREE.Vector3().subVectors(joints[b], joints[a]).normalize();
+    const align: (THREE.Quaternion | null)[] = Array(BONES).fill(null);
+    for (const [arm, fore, hand] of [
+      [B.ArmL, B.ForeL, B.HandL],
+      [B.ArmR, B.ForeR, B.HandR],
+    ]) {
+      const upper = dir(arm, fore);
+      const under = dir(fore, hand);
+      const hinge = new THREE.Vector3().crossVectors(upper, under).normalize();
+      align[arm] = straighten(upper, hinge);
+      align[fore] = straighten(under, hinge);
+    }
+    for (const [thigh, shin, foot] of [
+      [B.ThighL, B.ShinL, B.FootL],
+      [B.ThighR, B.ShinR, B.FootR],
+    ]) {
+      align[thigh] = straighten(dir(thigh, shin));
+      align[shin] = straighten(dir(shin, foot));
+    }
+    const fit: Fit = {
+      align,
+      offset: joints.map((j, i) =>
+        parents[i] < 0
+          ? new THREE.Vector3()
+          : new THREE.Vector3().subVectors(j, joints[parents[i]]),
+      ),
+      heights: [],
+    };
+    this.fit = fit;
+    // While a foot is down the hips ride over it; in between they fly.
+    fit.heights = GAITS.map((gait, g) => {
+      const stance = (phase: number) => {
+        this.solve(pureGait(phase, g));
+        return -Math.min(this.lowL, this.lowR);
+      };
+      const strike = stance(0);
+      const push = stance(Math.min(0.5, gait.duty));
+      return Array.from({ length: STEPS }, (_, i) => {
+        const p = (i / STEPS) * 0.5;
+        if (p <= gait.duty) return stance(p);
+        const u = (p - gait.duty) / (0.5 - gait.duty);
+        return lerp(push, strike, u) + gait.hop * 4 * u * (1 - u);
+      });
+    });
+    fits.set(this.model, fit);
+    return fit;
+  }
+
+  place(x: number, z: number, heading: number) {
     this.root.position.set(x, 0, z);
-    this.root.rotation.y = Math.atan2(dirX, dirZ) + spin;
+    this.root.rotation.y = heading;
+  }
+
+  private follow(bone: B) {
+    const parent = this.model.parents[bone];
+    P[bone].copy(this.fit.offset[bone]).applyQuaternion(Q[parent]).add(P[parent]);
+  }
+
+  /** Joint rotations and positions with the hips at the origin. */
+  private solve(p: Pose) {
+    const { align } = this.fit;
+    body.setFromEuler(euler.set(p.pitch, 0, p.roll, "XYZ"));
+    P[B.Hips].set(0, 0, 0);
+    Q[B.Hips].copy(body).multiply(turn(p.lean * 0.2, p.hipYaw, p.hipTilt));
+    Q[B.Spine]
+      .copy(body)
+      .multiply(turn(p.lean * 0.6, (p.hipYaw + p.twist) / 2, p.side * 0.5));
+    Q[B.Chest].copy(body).multiply(turn(p.lean, p.twist, p.side));
+    Q[B.Neck]
+      .copy(body)
+      .multiply(
+        turn(p.lean * 0.6 + p.nod * 0.4, p.twist * 0.5 + p.look * 0.5, p.side * 0.4),
+      );
+    Q[B.Head].copy(body).multiply(turn(p.lean * 0.2 + p.nod, p.look, p.side * 0.1));
+    for (let b = B.Spine; b <= B.Head; b++) this.follow(b);
+
+    for (const s of [1, -1]) {
+      const left = s === 1;
+      const shoulder = left ? B.ShoulderL : B.ShoulderR;
+      const out = left ? p.outL : p.outR;
+      Q[shoulder]
+        .copy(Q[B.Chest])
+        .multiply(turn(0, 0, s * 0.24 * Math.max(0, out - 0.9)));
+      this.follow(shoulder);
+      const arm = shoulder + 1;
+      this.follow(arm);
+      limb.copy(Q[B.Chest]).multiply(turn(-(left ? p.armL : p.armR), 0, s * out, "XYZ"));
+      Q[arm].copy(limb).multiply(align[arm]!);
+      const fore = arm + 1;
+      this.follow(fore);
+      limb.multiply(turn(-(left ? p.elbowL : p.elbowR), -s * 0.28, 0));
+      Q[fore].copy(limb).multiply(align[fore]!);
+      this.follow(fore + 1);
+      Q[fore + 1].copy(Q[fore]);
+
+      const thigh = left ? B.ThighL : B.ThighR;
+      const hip = left ? p.hipL : p.hipR;
+      const knee = left ? p.kneeL : p.kneeR;
+      this.follow(thigh);
+      limb
+        .copy(Q[B.Hips])
+        .multiply(turn(-hip, 0, s * (left ? p.splayL : p.splayR), "XYZ"))
+        .multiply(turn(0, s * (left ? p.turnL : p.turnR), 0));
+      Q[thigh].copy(limb).multiply(align[thigh]!);
+      const shin = thigh + 1;
+      this.follow(shin);
+      lower.copy(limb).multiply(turn(knee, 0, 0));
+      Q[shin].copy(lower).multiply(align[shin]!);
+      const foot = shin + 1;
+      this.follow(foot);
+      const level = clamp(knee - hip + p.lean * 0.2, -0.9, 0.7);
+      const ankle = lerp(left ? p.ankleL : p.ankleR, level, left ? p.flatL : p.flatR);
+      Q[foot].copy(lower).multiply(turn(-ankle, 0, 0));
+      const toe = foot + 1;
+      this.follow(toe);
+      Q[toe].copy(Q[foot]).multiply(turn(Math.min(0, ankle) * 0.7, 0, 0));
+
+      // Lowest point of the boot: heel, ball or toe.
+      const ankleHeight = this.model.joints[foot].y;
+      const toeHeight = this.model.joints[toe].y;
+      const heel = point.set(0, -ankleHeight, -0.055).applyQuaternion(Q[foot]).y + P[foot].y;
+      const ball = point.set(0, -toeHeight, 0).applyQuaternion(Q[toe]).y + P[toe].y;
+      const tip = point.set(0, -toeHeight, 0.075).applyQuaternion(Q[toe]).y + P[toe].y;
+      const low = Math.min(heel, ball, tip);
+      if (left) this.lowL = low;
+      else this.lowR = low;
+    }
   }
 
   apply(p: Pose) {
-    const [hl, hr] = this.hips;
-    hl.rotation.set(-p.hipL, 0, p.splayL);
-    hr.rotation.set(-p.hipR, 0, -p.splayR);
-    this.knees[0].rotation.x = p.kneeL;
-    this.knees[1].rotation.x = p.kneeR;
-    this.arms[0].rotation.set(-p.armL, 0, p.outL);
-    this.arms[1].rotation.set(-p.armR, 0, -p.outR);
-    this.elbows[0].rotation.x = -p.elbowL;
-    this.elbows[1].rotation.x = -p.elbowR;
-    this.chest.rotation.set(p.lean, p.twist, 0);
-    this.head.rotation.set(p.nod - p.lean * 0.6, -p.twist * 0.8, 0);
-    this.body.rotation.set(p.pitch, 0, p.roll);
-    // Plant whichever foot is lowest on the grass.
-    const reach = (hip: number, knee: number, splay: number) =>
-      (THIGH * Math.cos(hip) + SHIN * Math.cos(hip - knee)) * Math.cos(splay);
-    const standing =
-      Math.max(
-        reach(p.hipL, p.kneeL, p.splayL),
-        reach(p.hipR, p.kneeR, p.splayR),
-      ) +
-      FOOT +
-      0.03;
-    this.body.position.y = lerp(standing, p.floor, p.down) + p.lift;
+    this.solve(p);
+    const standing = -Math.min(this.lowL, this.lowR);
+    let bounce = standing;
+    if (p.plant < 1) {
+      const f = (p.phase * 2 - Math.floor(p.phase * 2)) * STEPS;
+      const i = Math.floor(f);
+      const at = (g: number) =>
+        lerp(
+          this.fit.heights[g][i % STEPS],
+          this.fit.heights[g][(i + 1) % STEPS],
+          f - i,
+        );
+      bounce = p.walk * at(0) + p.jog * at(1) + p.sprint * at(2);
+    }
+    const height =
+      lerp(lerp(bounce, standing, clamp(p.plant)), p.floor, p.down) + p.lift;
+
+    const out = this.skeleton.boneMatrices as Float32Array;
+    const { joints } = this.model;
+    for (let b = 0; b < BONES; b++) {
+      point.copy(joints[b]).applyQuaternion(Q[b]);
+      matrix.makeRotationFromQuaternion(Q[b]);
+      matrix.setPosition(
+        P[b].x - point.x,
+        P[b].y - point.y + height,
+        P[b].z - point.z,
+      );
+      matrix.toArray(out, b * 16);
+    }
+    const reach = (hand: B, side: number, to: THREE.Vector3) => {
+      to.set(side * 0.045, -0.05, 0.08).applyQuaternion(Q[hand]).add(P[hand]);
+      to.y += height;
+    };
+    reach(B.HandL, 1, this.handL);
+    reach(B.HandR, -1, this.handR);
+    this.chest.set(0, 0.16, 0).applyQuaternion(Q[B.Chest]).add(P[B.Chest]);
+    this.chest.y += height;
+    this.hips.set(0, height, 0);
+    if (this.gloves.length) {
+      this.gloves[0].position.copy(this.handL);
+      this.gloves[0].quaternion.copy(Q[B.HandL]);
+      this.gloves[1].position.copy(this.handR);
+      this.gloves[1].quaternion.copy(Q[B.HandR]);
+    }
   }
 
   dispose() {
-    this.printMaterial?.map?.dispose();
-    this.printMaterial?.dispose();
+    this.skeleton.dispose();
+    this.kit.dispose();
   }
 }

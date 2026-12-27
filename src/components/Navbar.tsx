@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import Shirt from "./Shirt";
 import ThemeToggle from "./ThemeToggle";
 
 const links = [
@@ -61,9 +62,7 @@ export default function Navbar() {
           aria-label="Kamrul Islam home"
           onClick={() => setIsOpen(false)}
         >
-          <span className="brand-symbol">
-            ki<span>.</span>
-          </span>
+          <Shirt number={9} />
           <span>Kamrul Islam</span>
         </a>
         <div className="desktop-nav">
@@ -80,7 +79,7 @@ export default function Navbar() {
         <div className="nav-actions">
           <ThemeToggle />
           <a className="nav-contact" href="/#contact">
-            Get in touch <ArrowUpRight size={15} />
+            Get in touch <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>
         <button
@@ -102,7 +101,7 @@ export default function Navbar() {
                 onClick={() => setIsOpen(false)}
               >
                 {link.name}
-                <ArrowUpRight size={17} />
+                <ArrowUpRight size={20} aria-hidden="true" />
               </a>
             ))}
           </div>

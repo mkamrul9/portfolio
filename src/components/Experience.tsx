@@ -1,24 +1,26 @@
 import { ArrowUpRight } from "lucide-react";
 import { experiences } from "@/data/experience";
 import Skills from "./Skills";
+
 export default function Experience() {
   return (
-    <section id="experience" className="section wrap experience-section">
-      <div className="section-heading">
-        <div>
+    <section id="experience" className="section">
+      <div className="wrap">
+        <div className="section-heading">
           <h2>Clubs so far</h2>
         </div>
-      </div>
-      <div className="experience-list">
         {experiences.map((exp) => (
-          <article key={exp.company} className="experience-row">
-            <div className="experience-meta">
-              <span>{exp.period}</span>
-              <span>{exp.type}</span>
-            </div>
-            <div className="experience-content">
+          <article
+            key={exp.company}
+            className={`club ${exp.period.endsWith("Present") ? "is-current" : ""}`}
+          >
+            <p className="club-years">{exp.period}</p>
+            <div>
               <h3>{exp.company}</h3>
-              <p className="experience-company">{exp.role}</p>
+              <p className="club-role">{exp.role}</p>
+              <p className="club-type">{exp.type}</p>
+            </div>
+            <div className="club-about">
               <p>{exp.description}</p>
               {exp.links && (
                 <div className="contribution-links">
@@ -30,7 +32,7 @@ export default function Experience() {
                       rel="noopener noreferrer"
                     >
                       {link.label}
-                      <ArrowUpRight size={13} />
+                      <ArrowUpRight size={15} aria-hidden="true" />
                     </a>
                   ))}
                 </div>
@@ -38,24 +40,7 @@ export default function Experience() {
             </div>
           </article>
         ))}
-      </div>
-      <Skills />
-      <div className="certification-links">
-        <span>Credentials</span>
-        <a
-          href="https://drive.google.com/file/d/1lW_RHcVwzW8dZQ7inIth0DfBycyZqHad/view?usp=sharing"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Pro5.AI <ArrowUpRight size={14} />
-        </a>
-        <a
-          href="https://drive.google.com/file/d/1dCMdBTrL6bCpGs8TOziKoMqOw1Avb_gi/view?usp=sharing"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Programming Hero <ArrowUpRight size={14} />
-        </a>
+        <Skills />
       </div>
     </section>
   );

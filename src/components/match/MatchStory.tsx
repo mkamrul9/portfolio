@@ -4,31 +4,32 @@ import { projectData } from "@/data/projects";
 import { experiences } from "@/data/experience";
 import Contact from "@/components/Contact";
 import MatchStage from "./MatchStage";
-import { ballAt } from "./choreography";
+import { HOLDS, minuteAt } from "./tape";
 import "./match.css";
 
 /** How each project's defender gets beaten, in project order. */
 const moves = [
-  "Beaten with a step-over",
-  "Beaten with a roulette",
-  "Beaten with a nutmeg",
-  "Beaten with a one-two",
-  "Beaten for pace",
-  "Beaten with a scoop",
+  "with a step-over",
+  "with a roulette",
+  "through his legs",
+  "with a one-two",
+  "for pace",
+  "over the top of him",
 ];
-
-const passMap = Array.from({ length: 560 }, (_, i) => {
-  const [x, , z] = ballAt((i / 559) * 11.05);
-  return `${i ? "L" : "M"}${(x + 52.5).toFixed(1)} ${(z + 34).toFixed(1)}`;
-}).join("");
+/** The chapter where the six defenders start. */
+const FIRST_DUEL = 3;
 
 function Chapter({
   id,
-  length,
+  index,
+  when,
+  length = 1.3,
   children,
 }: {
   id?: string;
-  length: number;
+  index: number;
+  when?: React.ReactNode;
+  length?: number;
   children: React.ReactNode;
 }) {
   return (
@@ -39,7 +40,14 @@ function Chapter({
       style={{ "--length": length } as React.CSSProperties}
     >
       <div className="chapter-pin">
-        <div className="chapter-copy">{children}</div>
+        <div className="chapter-copy">
+          {when && (
+            <p className="when">
+              <span aria-hidden="true">{minuteAt(HOLDS[index])}′</span> {when}
+            </p>
+          )}
+          {children}
+        </div>
       </div>
     </section>
   );
@@ -55,9 +63,10 @@ function Out({ href, children }: { href: string; children: React.ReactNode }) {
 
 export default function MatchStory() {
   const owasp = experiences.find((e) => e.company === "OWASP Foundation")!;
+  const long = FIRST_DUEL + projectData.length;
   return (
-    <MatchStage passMap={passMap}>
-      <Chapter id="home" length={1.5}>
+    <MatchStage>
+      <Chapter id="home" index={0}>
         <h1>
           Kamrul
           <br />
@@ -68,14 +77,14 @@ export default function MatchStory() {
           one move from kick-off to goal.
         </p>
         <div className="chapter-actions">
-          <a className="match-button" href="#about" data-kickoff>
+          <a className="button" href="#about" data-kickoff>
             <Play size={16} fill="currentColor" aria-hidden="true" /> Kick off
           </a>
-          <a className="match-link" href="#projects">
+          <a className="quiet-link" href="#projects">
             Skip to the projects
           </a>
           <a
-            className="match-link"
+            className="quiet-link"
             href="/Resumemarch.pdf"
             target="_blank"
             rel="noopener noreferrer"
@@ -85,8 +94,7 @@ export default function MatchStory() {
         </div>
       </Chapter>
 
-      <Chapter id="about" length={2}>
-        <p className="when">March 2022 to July 2026</p>
+      <Chapter id="about" index={1} when="March 2022 to July 2026">
         <h2>First, the cone drills</h2>
         <p>
           BSc in Electrical &amp; Computer Engineering at RUET. Algorithms,
@@ -99,8 +107,7 @@ export default function MatchStory() {
         </p>
       </Chapter>
 
-      <Chapter length={2}>
-        <p className="when">Since February 2026</p>
+      <Chapter index={2} when="Since February 2026">
         <h2>Open source is a passing game</h2>
         <p>
           Three passes, three pull requests to OWASP’s Bug Logging Tool. You
@@ -116,10 +123,11 @@ export default function MatchStory() {
       </Chapter>
 
       {projectData.map((project, i) => (
-        <Chapter key={project.id} length={1.4}>
-          <p className="when">
-            Defender {i + 1} of {projectData.length}. {moves[i]}
-          </p>
+        <Chapter
+          key={project.id}
+          index={FIRST_DUEL + i}
+          when={`Past their number ${i + 2}, ${moves[i]}`}
+        >
           <h2>{project.name}</h2>
           <p>{project.description}</p>
           <p className="lesson">
@@ -134,17 +142,15 @@ export default function MatchStory() {
         </Chapter>
       ))}
 
-      <Chapter length={2.1}>
-        <p className="when">Joined August 2026</p>
+      <Chapter index={long} when="August to November 2026">
         <h2>The long ball to Hong Kong</h2>
         <p>
-          I was a Junior Software Engineer at Sugarclass, an education technology
-          company on the far side of the pitch.
+          Next came Sugarclass, an education technology company on the far side
+          of the pitch, where I was a Junior Software Engineer.
         </p>
       </Chapter>
 
-      <Chapter length={2.3}>
-        <p className="when">Since 1 December 2026</p>
+      <Chapter index={long + 1} when="Since 1 December 2026">
         <h2>Now I’m learning to defend</h2>
         <p>
           I joined Hoplon InfoSec, a cybersecurity company, as an intern. You
@@ -153,15 +159,15 @@ export default function MatchStory() {
         </p>
       </Chapter>
 
-      <Chapter id="contact" length={1.7}>
+      <Chapter id="contact" index={long + 2} when="Penalty" length={1.2}>
         <h2>You take this one</h2>
         <p>
-          Pick a spot in the goal and shoot. When you’re done with the keeper,
-          write to me about a good problem.
+          Aim at the goal, hold to load the shot, let go to strike. When you’re
+          done with the keeper, write to me about a good problem.
         </p>
         <div className="chapter-actions">
-          <button type="button" className="match-button" data-shoot>
-            Shoot
+          <button type="button" className="button shoot" data-shoot>
+            <span>Hold to shoot</span>
           </button>
         </div>
         <Contact />

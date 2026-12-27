@@ -20,7 +20,7 @@ export const experiences: Role[] = [
     company: "Sugarclass",
     role: "Junior Software Engineer",
     type: "Hong Kong · EdTech",
-    period: "Joined Aug 2026",
+    period: "Aug 2026 — Nov 2026",
     description:
       "Software engineering at a Hong Kong–based education technology company.",
   },

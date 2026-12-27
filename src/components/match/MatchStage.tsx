@@ -1,29 +1,59 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
-import type { ShotResult, Stage } from "./stage";
-import { ballAt, clamp, minuteAt } from "./choreography";
+import { ChevronsRight, Pause, Play } from "lucide-react";
+import type { Dot, ShotResult, Stage } from "./stage";
+import { clamp, minuteAt, type Vec3 } from "./tape";
 
-/** Screens per second when the match plays itself. */
-const AUTOPLAY_SPEED = 0.3;
+/** How long autoplay leaves you to read once the play has stopped. */
+const READING_TIME = 5200;
 
-export default function MatchStage({
-  passMap,
-  children,
-}: {
-  passMap: string;
-  children: React.ReactNode;
-}) {
+const CALLS: Record<ShotResult, string> = {
+  goal: "Goal!",
+  save: "Saved!",
+  post: "Woodwork!",
+  miss: "Missed!",
+};
+const TEAM = { hero: "#ffcf3f", blue: "#8ea0ff", red: "#ff7a5c" };
+
+/** The little pitch in the corner, drawn in metres. */
+function drawRadar(canvas: HTMLCanvasElement, dots: Dot[], ball: Vec3) {
+  const g = canvas.getContext("2d");
+  if (!g) return;
+  const s = canvas.width / 109;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.setTransform(s, 0, 0, s, canvas.width / 2, canvas.height / 2);
+  g.strokeStyle = "#f8f6ec80";
+  g.lineWidth = 0.7;
+  g.strokeRect(-52.5, -34, 105, 68);
+  g.beginPath();
+  g.moveTo(0, -34);
+  g.lineTo(0, 34);
+  g.moveTo(9.15, 0);
+  g.arc(0, 0, 9.15, 0, Math.PI * 2);
+  g.stroke();
+  g.strokeRect(-52.5, -20.15, 16.5, 40.3);
+  g.strokeRect(36, -20.15, 16.5, 40.3);
+  const spot = (x: number, z: number, r: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x, z, r, 0, Math.PI * 2);
+    g.fill();
+  };
+  for (const d of dots) spot(d.x, d.z, d.team === "hero" ? 2.5 : 1.6, TEAM[d.team]);
+  spot(ball[0], ball[2], 1.2, "#ffffff");
+}
+
+export default function MatchStage({ children }: { children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const radar = useRef<HTMLCanvasElement>(null);
+  const wipe = useRef<HTMLDivElement>(null);
   const minute = useRef<HTMLSpanElement>(null);
-  const mapBall = useRef<SVGCircleElement>(null);
-  const mapPath = useRef<SVGPathElement>(null);
-  const stopPlay = useRef<() => void>(() => {});
-  const startPlay = useRef<() => void>(() => {});
+  const controls = useRef({ play: () => {}, pause: () => {}, next: () => {} });
   const [playing, setPlaying] = useState(false);
-  const [score, setScore] = useState({ goals: 0, saves: 0 });
+  const [score, setScore] = useState({ goals: 0, stops: 0 });
   const [call, setCall] = useState<{ id: number; result: ShotResult } | null>(
     null,
   );
@@ -40,34 +70,35 @@ export default function MatchStage({
       pin: el.querySelector<HTMLElement>(".chapter-pin")!,
       top: 0,
       height: 1,
+      shown: -1,
     }));
+    const final = chapters.length - 1;
+    const shootButton = story.querySelector<HTMLElement>("[data-shoot]");
     let stage: Stage | null = null;
     let gone = false;
     let callTimer = 0;
-    let time = 0;
+    let chapter = 0;
 
+    /* Scrolling turns the pages; the match runs at its own speed behind them. */
     const read = () => {
       const y = -story.getBoundingClientRect().top;
       const screen = window.innerHeight;
       let i = 0;
-      while (i < chapters.length - 1 && y >= chapters[i + 1].top) i++;
-      time = i + clamp((y - chapters[i].top) / chapters[i].height);
-      stage?.setTime(time);
-
-      // Words cross-fade as one chapter's panel slides out under the next.
+      while (i < final && y + screen * 0.5 >= chapters[i + 1].top) i++;
+      if (i !== chapter) {
+        chapter = i;
+        stage?.setChapter(i);
+      }
       for (const c of chapters) {
         const off =
           y < c.top
             ? (c.top - y) / screen
             : Math.max(0, (y - (c.top + c.height - screen)) / screen);
-        c.pin.style.opacity = String(clamp(1.15 - off * 2.3));
+        const shown = clamp(1.2 - off * 2.6);
+        if (shown === c.shown) continue;
+        c.shown = shown;
+        c.pin.style.opacity = shown.toFixed(3);
       }
-      if (minute.current) minute.current.textContent = `${minuteAt(time)}′`;
-      const b = ballAt(time);
-      mapBall.current?.setAttribute("cx", String(b[0] + 52.5));
-      mapBall.current?.setAttribute("cy", String(b[2] + 34));
-      if (mapPath.current)
-        mapPath.current.style.strokeDashoffset = String(1 - clamp(time / 11.05));
       html.toggleAttribute(
         "data-past-match",
         y > story.offsetHeight - screen * 0.12,
@@ -81,51 +112,124 @@ export default function MatchStage({
       stage?.resize();
       read();
     };
+    const go = (to: number) => {
+      const i = clamp(to, 0, final);
+      window.scrollTo({
+        top: window.scrollY + story.getBoundingClientRect().top + chapters[i].top + 2,
+        behavior: reduced.matches ? "instant" : "smooth",
+      });
+    };
 
-    /* Autoplay: a steady scroll the visitor can interrupt at any time. */
-    let raf = 0;
+    /* Autoplay: read, turn the page, repeat, until the visitor takes over. */
+    let auto = false;
+    let restedAt = 0;
     const pause = () => {
-      if (!raf) return;
-      cancelAnimationFrame(raf);
-      raf = 0;
+      if (!auto) return;
+      auto = false;
       setPlaying(false);
     };
     const play = () => {
-      if (raf || reduced.matches) return;
-      let y = window.scrollY;
-      let last = performance.now();
-      const lastChapter = chapters[chapters.length - 1];
-      const end =
-        window.scrollY + story.getBoundingClientRect().top + lastChapter.top;
-      const step = (now: number) => {
-        y += ((now - last) / 1000) * AUTOPLAY_SPEED * window.innerHeight;
-        last = now;
-        window.scrollTo({ top: Math.min(y, end + 4), behavior: "instant" });
-        if (y >= end) return pause();
-        raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
+      if (auto) return;
+      auto = true;
       setPlaying(true);
+      restedAt = performance.now();
+      go(chapter === final ? 0 : chapter + 1);
     };
-    startPlay.current = play;
-    stopPlay.current = pause;
+    controls.current = { play, pause, next: () => go(chapter + 1) };
+    const turnPage = (now: number, settled: boolean) => {
+      if (!settled) restedAt = 0;
+      else if (!restedAt) restedAt = now;
+      else if (now - restedAt > READING_TIME) {
+        if (chapter === final) return pause();
+        restedAt = now;
+        go(chapter + 1);
+      }
+    };
 
-    const onClick = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (target.closest("[data-kickoff]") && !reduced.matches) {
-        event.preventDefault();
-        play();
-      } else if (target.closest("[data-shoot]")) stage?.shoot();
+    let shownMinute = -1;
+    let radarAt = 0;
+    let wasSettled = false;
+    let wasLoading = false;
+    const tick = (time: number, ball: Vec3, dots: () => Dot[]) => {
+      const now = performance.now();
+      const settled = stage?.settled() ?? false;
+      if (settled !== wasSettled) {
+        wasSettled = settled;
+        story.toggleAttribute("data-settled", settled);
+      }
+      if (auto) turnPage(now, settled);
+      const m = minuteAt(time);
+      if (m !== shownMinute && minute.current) {
+        shownMinute = m;
+        minute.current.textContent = `${m}′`;
+      }
+      if (now - radarAt > 66 && radar.current?.offsetParent) {
+        radarAt = now;
+        drawRadar(radar.current, dots(), ball);
+      }
+      const power = stage?.power() ?? 0;
+      if (power > 0 || wasLoading) {
+        wasLoading = power > 0;
+        shootButton?.style.setProperty("--power", power.toFixed(3));
+      }
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Tab" && event.key !== "Enter") pause();
+
+    /* Input */
+    let holding = false;
+    const hold = (x?: number, y?: number) => {
+      holding = stage?.press(x, y) ?? false;
+    };
+    const letGo = () => {
+      if (holding) stage?.release();
+      holding = false;
+    };
+    const onCancel = () => {
+      if (holding) stage?.cancel();
+      holding = false;
+    };
+    const within = (event: Event, selector: string) =>
+      event.target instanceof Element && !!event.target.closest(selector);
+    const onDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      if (within(event, "[data-shoot]")) hold();
+      else if (event.target === view) hold(event.clientX, event.clientY);
     };
     const onMove = (event: PointerEvent) => {
-      if (event.pointerType !== "touch")
+      if (event.pointerType !== "touch" || holding)
         stage?.aimAt(event.clientX, event.clientY);
     };
-    const onShoot = (event: MouseEvent) =>
-      stage?.shootAt(event.clientX, event.clientY);
+    const onClick = (event: MouseEvent) => {
+      if (within(event, "[data-kickoff]") && !reduced.matches) {
+        event.preventDefault();
+        play();
+      } else if (within(event, "[data-shoot]") && event.detail === 0) {
+        // Clicks from assistive tech arrive without a press.
+        if (stage && !stage.shoot()) stage.press();
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (within(event, "[data-shoot]") && (event.key === " " || event.key === "Enter")) {
+        event.preventDefault();
+        if (!event.repeat) hold();
+        return;
+      }
+      if (event.key === "Tab" || event.key === "Enter" || event.key === " ") return;
+      pause();
+      if (html.hasAttribute("data-past-match") || event.altKey || event.metaKey || event.ctrlKey)
+        return;
+      if (event.key === "ArrowRight") go(chapter + 1);
+      else if (event.key === "ArrowLeft") go(chapter - 1);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (!within(event, "[data-shoot]")) return;
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        letGo();
+      }
+    };
+    const onTouch = (event: TouchEvent) => {
+      if (!within(event, ".match-hud, [data-kickoff]")) pause();
+    };
 
     const isNight = () => html.dataset.theme === "dark";
     const themeWatch = new MutationObserver(() => stage?.setNight(isNight()));
@@ -139,14 +243,17 @@ export default function MatchStage({
     window.addEventListener("scroll", read, { passive: true });
     window.addEventListener("resize", measure);
     window.addEventListener("wheel", pause, { passive: true });
-    window.addEventListener("touchstart", pause, { passive: true });
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("pointerup", letGo);
+    window.addEventListener("pointercancel", onCancel);
     story.addEventListener("click", onClick);
+    story.addEventListener("pointerdown", onDown);
     view.addEventListener("pointermove", onMove);
-    view.addEventListener("click", onShoot);
     measure();
 
-    // The words are already on screen; the 3D arrives when it's ready.
+    // The words are already on screen; the teams come out when they're ready.
     (async () => {
       const font = getComputedStyle(html).getPropertyValue("--font-display");
       const family = `${font.trim()}, Arial, sans-serif`;
@@ -156,27 +263,55 @@ export default function MatchStage({
           document.fonts?.load(`800 40px ${family}`),
         ]);
         if (gone) return;
-        stage = createStage(view, {
+        const built = await createStage(view, {
           font: family,
           night: isNight(),
           reduced: reduced.matches,
-          onAim: () => {},
+          onTick: tick,
+          onWipe: () => {
+            if (reduced.matches) return;
+            // Covers the screen from 0.26 s to 0.38 s; the cut lands at 0.3 s.
+            wipe.current?.animate(
+              [
+                {
+                  transform: "translateX(-105%) skewX(-16deg)",
+                  visibility: "visible",
+                  easing: "ease-out",
+                },
+                { transform: "translateX(0) skewX(-16deg)", offset: 0.38 },
+                {
+                  transform: "translateX(0) skewX(-16deg)",
+                  offset: 0.55,
+                  easing: "ease-in",
+                },
+                {
+                  transform: "translateX(105%) skewX(-16deg)",
+                  visibility: "visible",
+                },
+              ],
+              { duration: 690 },
+            );
+          },
           onResult: (result) => {
             setScore((s) =>
               result === "goal"
                 ? { ...s, goals: s.goals + 1 }
-                : { ...s, saves: s.saves + 1 },
+                : { ...s, stops: s.stops + 1 },
             );
             setCall({ id: performance.now(), result });
             window.clearTimeout(callTimer);
-            callTimer = window.setTimeout(() => setCall(null), 1900);
+            callTimer = window.setTimeout(() => setCall(null), 2000);
           },
         });
+        if (gone) return built.dispose();
+        stage = built;
+        stage.setChapter(chapter);
         measure();
         viewWatch.observe(view);
         story.dataset.ready = "";
-      } catch {
+      } catch (error) {
         // No WebGL: the story still reads over the painted pitch.
+        console.warn("The match couldn't start:", error);
         story.dataset.flat = "";
       }
     })();
@@ -191,11 +326,14 @@ export default function MatchStage({
       window.removeEventListener("scroll", read);
       window.removeEventListener("resize", measure);
       window.removeEventListener("wheel", pause);
-      window.removeEventListener("touchstart", pause);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("pointerup", letGo);
+      window.removeEventListener("pointercancel", onCancel);
       story.removeEventListener("click", onClick);
+      story.removeEventListener("pointerdown", onDown);
       view.removeEventListener("pointermove", onMove);
-      view.removeEventListener("click", onShoot);
       html.removeAttribute("data-past-match");
       stage?.dispose();
     };
@@ -204,25 +342,33 @@ export default function MatchStage({
   return (
     <div className="match" ref={root}>
       <div className="match-view">
-        <canvas ref={canvas} aria-hidden="true" />
+        <canvas ref={canvas} className="match-canvas" aria-hidden="true" />
         <div className="match-shade" aria-hidden="true" />
+        <p className="match-loading" aria-hidden="true">
+          The teams are coming out
+        </p>
         {call && (
-          <p key={call.id} className="match-call" aria-hidden="true">
-            {call.result === "goal" ? "Goal!" : "Saved"}
+          <p
+            key={call.id}
+            className={`match-call ${call.result === "goal" ? "is-goal" : ""}`}
+            aria-hidden="true"
+          >
+            {CALLS[call.result]}
           </p>
         )}
+        <div className="match-wipe" ref={wipe} aria-hidden="true" />
         <div className="match-hud">
-          <svg viewBox="-2 -2 109 72" className="match-map" aria-hidden="true">
-            <rect width="105" height="68" />
-            <path d="M52.5 0V68M0 13.8H16.5V54.2H0M105 13.8H88.5V54.2H105" />
-            <circle cx="52.5" cy="34" r="9.15" />
-            <path ref={mapPath} className="match-map-play" d={passMap} pathLength={1} />
-            <circle ref={mapBall} className="match-map-ball" cx="52.5" cy="34" r="2.4" />
-          </svg>
+          <canvas
+            ref={radar}
+            className="match-radar"
+            width={436}
+            height={288}
+            aria-hidden="true"
+          />
           <div className="match-board">
             <span className="match-team">KAM</span>
             <span className="match-score">
-              {score.goals}–{score.saves}
+              {score.goals}–{score.stops}
             </span>
             <span className="match-team away">BUG</span>
             <span className="match-minute" ref={minute}>
@@ -230,22 +376,33 @@ export default function MatchStage({
             </span>
             <button
               type="button"
-              className="match-play"
+              className="match-control"
               aria-label={playing ? "Pause the match" : "Play the match"}
               onClick={() =>
-                playing ? stopPlay.current() : startPlay.current()
+                playing ? controls.current.pause() : controls.current.play()
               }
             >
               {playing ? (
-                <Pause size={14} fill="currentColor" />
+                <Pause size={15} fill="currentColor" />
               ) : (
-                <Play size={14} fill="currentColor" />
+                <Play size={15} fill="currentColor" />
               )}
+            </button>
+            <button
+              type="button"
+              className="match-control match-next"
+              aria-label="Next play"
+              onClick={() => {
+                controls.current.pause();
+                controls.current.next();
+              }}
+            >
+              <ChevronsRight size={18} />
             </button>
           </div>
         </div>
         <p className="sr-only" role="status">
-          {call ? (call.result === "goal" ? "Goal!" : "Saved by the keeper.") : ""}
+          {call ? CALLS[call.result] : ""}
         </p>
       </div>
       <div className="match-chapters">{children}</div>

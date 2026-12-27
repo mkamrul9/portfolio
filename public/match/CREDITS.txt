@@ -1,0 +1,6 @@
+Player bodies, skins, hair and shoes are derived from MakeHuman
+(http://www.makehumancommunity.org), released under CC0 1.0 Universal by
+Data Collection AB, Joel Palmius and Jonas Hauquier.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The football kit, faces, textures and all animation were made for this site.

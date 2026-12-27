@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { blogPosts } from "@/data/blogPosts";
 import SystemDesignTradeoffs from "@/content/blog/system-design-tradeoffs.mdx";
@@ -32,21 +32,21 @@ export default async function BlogPostPage({ params }: Props) {
   return (
     <>
       <Navbar />
-      <main id="main-content" className="article-page">
-        <Link href="/blog" className="text-link">
-          <ArrowLeft size={15} /> All notes
-        </Link>
-        <div className="article-meta">{post.tags.join(" / ")}</div>
-        <article className="article-content">
-          <Content />
-        </article>
-        <Link
-          href="/#contact"
-          className="text-link"
-          style={{ marginTop: "35px" }}
-        >
-          Let’s talk about it <ArrowLeft size={15} />
-        </Link>
+      <main id="main-content" className="pitch">
+        <div className="wrap inner-page article">
+          <Link href="/blog" className="quiet-link">
+            <ArrowLeft size={16} aria-hidden="true" /> All notes
+          </Link>
+          <p className="article-meta">{post.tags.join(", ")}</p>
+          <article className="article-content">
+            <Content />
+          </article>
+          <p className="article-end">
+            <Link href="/#contact" className="button">
+              Talk to me about it <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </p>
+        </div>
       </main>
       <Footer />
     </>

@@ -11,7 +11,7 @@ export default function Home() {
       <Navbar />
       <main id="main-content">
         <MatchStory />
-        <div className="full-time">
+        <div className="full-time pitch">
           <Projects />
           <Experience />
           <BlogComingSoon />

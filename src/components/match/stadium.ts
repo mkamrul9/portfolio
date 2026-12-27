@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { CONES } from "./choreography";
+import { CONES, CUTS } from "./tape";
 
 const CHALK = 0xf6f4ec;
 const HALF_X = 52.5;
@@ -32,17 +32,34 @@ function pitch(group: THREE.Group) {
     group.add(mesh);
     return mesh;
   };
-  // Mown stripes with a fine blade texture, one plane.
+  // Mown stripes, lightly cross-cut, with blades running along the cut.
   const grass = canvasTexture(1024, 1024, (g) => {
-    g.fillStyle = "#2f8f4c";
-    g.fillRect(0, 0, 512, 1024);
-    g.fillStyle = "#27823f";
-    g.fillRect(512, 0, 512, 1024);
-    for (let i = 0; i < 26000; i++) {
-      g.fillStyle = Math.random() > 0.5 ? "#ffffff0d" : "#0423120f";
-      g.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 5 + Math.random() * 7);
+    const tones = [
+      ["#3d8f46", "#378740"],
+      ["#2f7a39", "#2a7234"],
+    ];
+    for (let x = 0; x < 2; x++)
+      for (let y = 0; y < 2; y++) {
+        g.fillStyle = tones[x][y];
+        g.fillRect(x * 512, y * 512, 512, 512);
+      }
+    const blades = ["#d9f08a12", "#0b2b1218", "#8fd16a14", "#04200c16"];
+    for (let i = 0; i < 34000; i++) {
+      g.fillStyle = blades[i & 3];
+      g.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 4 + Math.random() * 8);
+    }
+    for (let i = 0; i < 90; i++) {
+      const x = Math.random() * 1024;
+      const y = Math.random() * 1024;
+      const r = 40 + Math.random() * 90;
+      const patch = g.createRadialGradient(x, y, 0, x, y, r);
+      patch.addColorStop(0, i % 2 ? "#c8d67012" : "#0a2a1014");
+      patch.addColorStop(1, "#00000000");
+      g.fillStyle = patch;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
     }
   });
+  grass.anisotropy = 16;
   grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
   grass.repeat.set(150 / 10.5, 110 / 10.5);
   // Line a stripe edge up with the halfway line.
@@ -260,57 +277,102 @@ function stands(group: THREE.Group, spacing: number) {
   stand(74, 61, 0, -Math.PI / 2);
   stand(74, -61, 0, Math.PI / 2);
 
-  const strip = (g: THREE.BufferGeometry, tint: number) => {
-    const out = g.index ? g.toNonIndexed() : g;
-    out.deleteAttribute("uv");
-    const n = out.getAttribute("position").count;
-    out.setAttribute("tint", new THREE.BufferAttribute(new Float32Array(n).fill(tint), 1));
-    return out;
-  };
-  const fan = mergeGeometries([
-    strip(new THREE.BoxGeometry(0.46, 0.72, 0.3).translate(0, 0.36, 0), 1),
-    strip(new THREE.IcosahedronGeometry(0.17, 0).translate(0, 0.9, 0), 0),
-  ])!;
   const uniforms = { uTime: { value: 0 }, uJoy: { value: 0 } };
-  const material = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const material = new THREE.MeshLambertMaterial({ map: fans(), alphaTest: 0.5 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
-        "#include <common>\nattribute float tint;\nuniform float uTime;\nuniform float uJoy;",
+        "#include <common>\nattribute vec2 cell;\nuniform float uTime;\nuniform float uJoy;",
       )
       .replace(
-        "#include <color_vertex>",
-        // Heads take a skin tone; bodies keep the shirt colour.
-        `#include <color_vertex>
-         vColor.rgb = mix(vec3(.42,.24,.14), vColor.rgb, tint);`,
+        "#include <uv_vertex>",
+        "#include <uv_vertex>\nvMapUv = vMapUv * vec2(.125, .5) + cell;",
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
          vec3 seat = instanceMatrix[3].xyz;
          float r = fract(sin(dot(seat.xz, vec2(12.9898,78.233))) * 43758.5);
-         float hop = abs(sin(uTime * (2.2 + r * 1.6 + uJoy * 4.) + r * 6.28));
-         transformed.y += hop * (.04 + uJoy * .45);`,
+         float hop = abs(sin(uTime * (1.6 + r * 1.4 + uJoy * 4.) + r * 6.28));
+         transformed.y += hop * (.03 + uJoy * .42);`,
       );
   };
-  const crowd = new THREE.InstancedMesh(fan, material, seats.length);
+  // Two triangles per supporter: a full ground for the price of a few players.
+  const seat = new THREE.PlaneGeometry(0.66, 0.99).translate(0, 0.44, 0);
+  const cells = new Float32Array(seats.length * 2);
+  for (let i = 0; i < seats.length; i++) {
+    cells[i * 2] = Math.floor(Math.random() * 8) / 8;
+    cells[i * 2 + 1] = Math.random() < 0.5 ? 0 : 0.5;
+  }
+  seat.setAttribute("cell", new THREE.InstancedBufferAttribute(cells, 2));
+  const crowd = new THREE.InstancedMesh(seat, material, seats.length);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const one = new THREE.Vector3(1, 1, 1);
-  const shirts = [0x2743d8, 0x2743d8, 0x2743d8, 0x4b66f0, 0xf6f4ec, 0xf6f4ec, 0x1a2a80, 0xf2c230].map(
-    (c) => new THREE.Color(c),
-  );
+  const at = new THREE.Vector3();
   seats.forEach((s, i) => {
     q.setFromAxisAngle(up, s.turn);
-    crowd.setMatrixAt(i, m.compose(new THREE.Vector3(s.x, s.y, s.z), q, one));
-    crowd.setColorAt(i, shirts[Math.floor(Math.random() * shirts.length)]);
+    crowd.setMatrixAt(i, m.compose(at.set(s.x, s.y, s.z), q, one));
   });
   crowd.frustumCulled = false;
   group.add(crowd);
   return uniforms;
+}
+
+/** Sixteen supporters, drawn once and shared by every seat. */
+function fans() {
+  const skins = ["#f0c6a2", "#c98f66", "#9a6240", "#6b4229"];
+  const hairs = ["#1b1512", "#3a2416", "#7a5530", "#14110f"];
+  const shirts = ["#2a45d6", "#f1efe6", "#2a45d6", "#1b2f9e", "#f1efe6", "#ffcf3f", "#3d5af0", "#23283a"];
+  return canvasTexture(1024, 384, (g) => {
+    for (let i = 0; i < 16; i++) {
+      const x = (i % 8) * 128 + 64;
+      const y = Math.floor(i / 8) * 192;
+      const shirt = shirts[(i * 3 + (i >> 3)) % shirts.length];
+      const skin = skins[(i * 7) % 4];
+      g.save();
+      g.beginPath();
+      g.rect(x - 63, y + 1, 126, 190);
+      g.clip();
+      const armsUp = i % 5 === 0;
+      g.lineCap = "round";
+      g.lineWidth = 20;
+      g.strokeStyle = skin;
+      if (armsUp) {
+        g.beginPath();
+        g.moveTo(x - 36, y + 100);
+        g.lineTo(x - 48, y + 26);
+        g.moveTo(x + 36, y + 100);
+        g.lineTo(x + 48, y + 26);
+        g.stroke();
+      }
+      g.fillStyle = shirt;
+      g.beginPath();
+      g.roundRect(x - 47, y + 80, 94, 130, 30);
+      g.fill();
+      g.fillStyle = "#00000026";
+      g.fillRect(x - 47, y + 150, 94, 50);
+      g.fillStyle = skin;
+      g.fillRect(x - 11, y + 66, 22, 24);
+      g.beginPath();
+      g.ellipse(x, y + 48, 22, 27, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = hairs[(i * 5) % 4];
+      g.beginPath();
+      g.ellipse(x, y + 38, 24, 22, 0, Math.PI, Math.PI * 2);
+      g.fill();
+      if (i % 4 === 1) {
+        g.fillStyle = "#2a45d6";
+        g.fillRect(x - 30, y + 76, 60, 13);
+        g.fillStyle = "#f1efe6";
+        g.fillRect(x - 10, y + 76, 20, 13);
+      }
+      g.restore();
+    }
+  });
 }
 
 function floodlights(group: THREE.Group) {
@@ -350,7 +412,9 @@ function floodlights(group: THREE.Group) {
   return { lamp, halo };
 }
 
-function cones(group: THREE.Group) {
+function cones(parent: THREE.Group) {
+  const group = new THREE.Group();
+  parent.add(group);
   const profile = [
     [0.2, 0],
     [0.2, 0.03],
@@ -367,6 +431,7 @@ function cones(group: THREE.Group) {
     cone.castShadow = true;
     group.add(cone);
   }
+  return group;
 }
 
 export function buildStadium(font: string, spacing: number) {
@@ -377,16 +442,21 @@ export function buildStadium(font: string, spacing: number) {
   hoardings(group, font);
   const crowd = stands(group, spacing);
   const lights = floodlights(group);
-  cones(group);
+  const training = cones(group);
   const paint = [
-    pitchPaint(group, font, "2022", -33.5, -19.6, 7, 70, 0.85, 2.1),
-    pitchPaint(group, font, "#6094", -12, -6.9, 4.4, 104, 2.02, 3),
-    pitchPaint(group, font, "#117", 3, -6.9, 4.4, 104, 2.26, 3),
-    pitchPaint(group, font, "#115", -3.4, -24.6, 4.4, 110, 2.46, 3),
-    pitchPaint(group, font, "Hong Kong", 32, -15.6, 9, 100, 9.15, 10.05),
-    pitchPaint(group, font, "1 Dec", 20.6, -6.4, 5, 112, 10, 10.9),
+    pitchPaint(group, font, "2022", -30, -18.8, 7, 62, CUTS[0], CUTS[1]),
+    pitchPaint(group, font, "#6094", -26, -8.8, 4.6, 92, 9, 13.4),
+    pitchPaint(group, font, "#117", -14.5, -10.8, 4.6, 94, 10.1, 13.4),
+    pitchPaint(group, font, "#115", -9, -23.4, 4.6, 104, 11.4, 14.2),
+    pitchPaint(group, font, "Hong Kong", 36, -15.4, 9, 101, 35.8, 39.6),
+    pitchPaint(group, font, "1 Dec", 6.2, -5.6, 5, 42, 43.4, 46.4),
   ];
-  return { group, crowd, lights, paint, net: target.net };
+  // Nothing here moves except the net, the crowd's shader and the paint.
+  group.updateMatrixWorld(true);
+  group.traverse((o) => {
+    o.matrixAutoUpdate = false;
+  });
+  return { group, crowd, lights, paint, training, net: target.net };
 }
 
 /** Classic 32-panel ball, drawn as a Voronoi of the panel centres. */

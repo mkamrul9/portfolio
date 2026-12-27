@@ -58,8 +58,8 @@ export default function ThemeToggle() {
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
       aria-pressed={theme === "dark"}
     >
-      <Sun size={17} className="theme-sun" aria-hidden="true" />
-      <Moon size={17} className="theme-moon" aria-hidden="true" />
+      <Sun size={20} className="theme-sun" aria-hidden="true" />
+      <Moon size={20} className="theme-moon" aria-hidden="true" />
     </button>
   );
 }

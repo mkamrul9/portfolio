@@ -13,7 +13,7 @@ it("shows the requested experience and omits the removed roles", () => {
     screen.getByRole("heading", { name: "Sugarclass" }),
   ).toBeInTheDocument();
   expect(screen.getByText("Junior Software Engineer")).toBeInTheDocument();
-  expect(screen.getByText("Joined Aug 2026")).toBeInTheDocument();
+  expect(screen.getByText("Aug 2026 — Nov 2026")).toBeInTheDocument();
   expect(screen.queryByText("Aug 2026 — Present")).not.toBeInTheDocument();
   expect(
     screen.getByRole("heading", { name: "OWASP Foundation" }),

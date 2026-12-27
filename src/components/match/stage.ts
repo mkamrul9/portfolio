@@ -1,118 +1,169 @@
 import * as THREE from "three";
 import {
   BALL_RADIUS,
-  DEFENDER_COUNT,
+  CUTS,
+  END,
+  GRAVITY,
   HERO_KICKS,
-  KICK_TIME,
-  LONG_BALL,
-  MATE_A,
-  MATE_B,
-  MATE_LONG,
-  MATE_ONE_TWO,
-  MOVES,
+  HOLDS,
+  PENALTY_MARK,
   PENALTY_SPOT,
-  RUN_DIR,
-  STRIDE,
+  STILLS,
   TACKLE_TIME,
+  TRIP_TIME,
   ballAt,
   bump,
   cameraAt,
   clamp,
-  defenderSpot,
   defenderTime,
-  headingOf,
   heroAt,
-  heroDistance,
+  heroHeading,
+  heroPhase,
   lerp,
-  odometer,
   smooth,
-  stillFor,
-  thiefAt,
-  type Vec2,
-} from "./choreography";
+  velocityOf,
+  wrapAngle,
+  type Vec3,
+} from "./tape";
 import {
   BEATEN,
+  CALL,
   CHEER,
-  CROUCH,
-  LUNGE,
-  Player,
+  READY,
+  SAT,
   SLIDE,
-  SPREAD,
   TUMBLE,
   blend,
   kick,
+  move,
   rest,
-  run,
-  type Kit,
   type Pose,
-} from "./player";
-import { GOAL_HALF, GOAL_HEIGHT, ballTexture, buildStadium } from "./stadium";
+} from "./poses";
+import { Player } from "./player";
+import { kitTexture, loadSquad, type KitDesign, type ModelName } from "./squad";
+import { Agent, BLUES, REDS, alone } from "./team";
+import {
+  GOAL_HALF,
+  GOAL_HEIGHT,
+  GOAL_LINE,
+  Penalty,
+  RUN_UP,
+  type ShotResult,
+} from "./penalty";
+import { ballTexture, buildStadium } from "./stadium";
 
-export type ShotResult = "goal" | "save";
-type Shot = {
-  start: number;
-  y: number;
-  z: number;
-  diveY: number;
-  diveZ: number;
-  result: ShotResult;
-  announced: boolean;
+export type { ShotResult };
+export type Dot = { x: number; z: number; team: "hero" | "blue" | "red" };
+
+const HOME: KitDesign = {
+  shirt: "#2340d9",
+  pattern: "#1b33b4",
+  style: "sash",
+  shorts: "#f4f1e8",
+  socks: "#2340d9",
+  trim: "#ffcf3f",
+  boots: "#f4f1e8",
+  ink: "#ffffff",
+};
+const AWAY: KitDesign = {
+  shirt: "#e4472a",
+  pattern: "#c93a20",
+  style: "stripes",
+  shorts: "#1d2029",
+  socks: "#e4472a",
+  trim: "#1d2029",
+  boots: "#d9dadd",
+  ink: "#ffffff",
+};
+const KEEPER: KitDesign = {
+  shirt: "#20c08a",
+  pattern: "#17a274",
+  style: "stripes",
+  shorts: "#14322b",
+  socks: "#20c08a",
+  trim: "#14322b",
+  boots: "#f4f1e8",
+  ink: "#10241f",
 };
 
-const BLUE: Kit = {
-  shirt: 0x2743d8,
-  shorts: 0xf6f4ec,
-  socks: 0x2743d8,
-  trim: 0xf6f4ec,
-  skin: 0x9c6543,
-  hair: 0x17120f,
-};
-const NINE: Kit = { ...BLUE, skin: 0xb57a52, beard: true, number: "9", name: "KAMRUL" };
-const RED: Kit = {
-  shirt: 0xf0532d,
-  shorts: 0x23262f,
-  socks: 0xf0532d,
-  trim: 0xf6f4ec,
-  skin: 0xc68d63,
-  hair: 0x3a2417,
-};
-const KEEPER: Kit = {
-  shirt: 0xf2c230,
-  shorts: 0x23262f,
-  socks: 0xf2c230,
-  trim: 0x23262f,
-  skin: 0x8a5637,
-  hair: 0x17120f,
-  gloves: true,
+const HOME_KEEPER: KitDesign = {
+  ...KEEPER,
+  shirt: "#f08a24",
+  pattern: "#d97613",
+  shorts: "#2b1a0c",
+  socks: "#f08a24",
+  trim: "#2b1a0c",
 };
 
-const RUNUP = 0.42;
-const FLIGHT = 0.5;
-const SHOT_LENGTH = 3.4;
+/** Bodies and skin tones dealt out to the squad, so no two neighbours match. */
+const LOOKS: [ModelName, number][] = [
+  ["a", 0xffffff],
+  ["c", 0xf3e2d6],
+  ["b", 0xffffff],
+  ["a", 0xffe2cc],
+  ["c", 0xd8b498],
+  ["b", 0xecd2bf],
+  ["c", 0xffffff],
+  ["a", 0xe6cfc2],
+];
 
-export type Stage = ReturnType<typeof createStage>;
+/** How the ball's rest is spent: a sole on top of it, waiting. */
+const TRAP: Partial<Pose> = {
+  hipR: 1.14,
+  kneeR: 1.28,
+  splayR: 0.05,
+  turnR: 0.1,
+  flatR: 1,
+  hipL: 0.03,
+  kneeL: 0.1,
+  lean: 0.1,
+  hipTilt: 0.05,
+  outL: 0.3,
+  outR: 0.24,
+  elbowL: 0.7,
+  elbowR: 0.55,
+};
+const KICK_OFF: Partial<Pose> = {
+  ...TRAP,
+  hipR: 1.15,
+  kneeR: 1.07,
+  outL: 0.7,
+  armL: -0.3,
+  elbowL: 1.55,
+};
 
-export function createStage(
+const HOLD_TRAPS = [2, 3, 4, 5, 6, 7, 8, 10];
+/** Seconds between touches when he keeps the ball up. */
+const JUGGLE = 0.62;
+const WIPE = 0.3;
+
+export type Stage = Awaited<ReturnType<typeof createStage>>;
+
+export async function createStage(
   canvas: HTMLCanvasElement,
   options: {
     font: string;
     night: boolean;
     reduced: boolean;
     onResult: (r: ShotResult) => void;
-    onAim: (aiming: boolean) => void;
+    onWipe: () => void;
+    onTick: (time: number, ball: Vec3, dots: () => Dot[]) => void;
   },
 ) {
   const { font, reduced } = options;
+  const squad = await loadSquad();
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const modest = small || (navigator.hardwareConcurrency || 8) <= 4;
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
     powerPreference: "high-performance",
   });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
+  scene.matrixAutoUpdate = false;
   const fog = new THREE.Fog(0xffffff, 60, 190);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 400);
@@ -138,114 +189,104 @@ export function createStage(
   );
   const ambient = new THREE.HemisphereLight();
   const sun = new THREE.DirectionalLight();
+  // A soft light from behind picks the players out from the grass.
+  const rim = new THREE.DirectionalLight();
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.03;
-  sun.shadow.radius = 3;
-  scene.add(ambient, sun, sun.target);
+  sun.shadow.mapSize.setScalar(modest ? 1024 : 2048);
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.camera.far = 100;
+  scene.add(ambient, sun, sun.target, rim, rim.target);
   const sunOffset = new THREE.Vector3();
+  const rimOffset = new THREE.Vector3();
 
-  const stadium = buildStadium(font, small ? 1.35 : 0.85);
+  const stadium = buildStadium(font, modest ? 1.15 : 0.78);
   scene.add(stadium.group);
 
   function setNight(night: boolean) {
-    sky.top.value.set(night ? 0x070d24 : 0x3f8fd0);
-    sky.low.value.set(night ? 0x22386b : 0xcfe8ee);
-    fog.color.set(night ? 0x1a2c57 : 0xbfdde6);
+    sky.top.value.set(night ? 0x060b1c : 0x3f8fd0);
+    sky.low.value.set(night ? 0x1c3160 : 0xd6ebee);
+    fog.color.set(night ? 0x16264c : 0xc6e0e6);
     ambient.color.set(night ? 0xa9bcff : 0xe6f3ff);
-    ambient.groundColor.set(night ? 0x24405a : 0x6d9a62);
-    ambient.intensity = night ? 1.25 : 1.7;
+    ambient.groundColor.set(night ? 0x24405a : 0x7aa066);
+    ambient.intensity = night ? 1.2 : 1.6;
     sun.color.set(night ? 0xf0f5ff : 0xfff0d2);
-    sun.intensity = night ? 2.1 : 2.9;
+    sun.intensity = night ? 2.2 : 2.9;
     sunOffset.set(night ? -12 : -24, night ? 40 : 27, night ? 16 : 17);
+    rim.color.set(night ? 0x9db8ff : 0xffffff);
+    rim.intensity = night ? 1.1 : 0.6;
+    rimOffset.set(20, 14, -18);
     stadium.lights.lamp.color.set(night ? 0xffffff : 0xc9d3da);
     stadium.lights.halo.opacity = night ? 1 : 0;
   }
   setNight(options.night);
 
-  /* Players */
-  const people: Player[] = [];
-  const cast = (kit: Kit) => {
-    const p = new Player(kit, font);
-    people.push(p);
-    scene.add(p.root);
-    return p;
-  };
-  const hero = cast(NINE);
-  const opener = cast(NINE);
-  const mateA = cast({ ...BLUE, number: "8", skin: 0xe0b08c, hair: 0x6b4423 });
-  const mateB = cast({ ...BLUE, number: "10", skin: 0x6b432b });
-  const mateWall = cast({ ...BLUE, number: "7", skin: 0xc68d63 });
-  const mateLong = cast({ ...BLUE, number: "11", skin: 0xe6bd98 });
-  const skins = [0xc68d63, 0x6b432b, 0xe0b08c, 0x9c6543, 0xc68d63, 0x7d4f33];
-  const defenders = Array.from({ length: DEFENDER_COUNT }, (_, i) =>
-    cast({ ...RED, number: String(i + 1), skin: skins[i], hair: i % 2 ? 0x17120f : 0x4a2f1c }),
-  );
-  const thief = cast({ ...RED, number: "13", skin: 0xe0b08c, hair: 0x8a5a2b });
-  const keeper = cast(KEEPER);
-  const thiefDistance = odometer((t) => thiefAt(t), 9.4, 10.6);
+  /* ---------- Players ---------- */
 
-  /* Ball and the chalk trail it leaves */
+  const people: Player[] = [];
+  const pause = () => new Promise<void>((done) => window.setTimeout(done));
+  const cast = async (
+    model: ModelName,
+    design: KitDesign,
+    number: string,
+    look: { skin?: number; gloves?: boolean; name?: string; sharp?: boolean } = {},
+  ) => {
+    const kit = kitTexture(squad, font, design, number, look.name, look.sharp ? 1024 : 512);
+    const player = new Player(squad.models[model], kit, look);
+    people.push(player);
+    scene.add(player.root);
+    // Dressing two teams takes a moment; let the page breathe in between.
+    await pause();
+    return player;
+  };
+  const hero = await cast("hero", { ...HOME, boots: "#ffcf3f" }, "9", {
+    name: "KAMRUL",
+    sharp: true,
+  });
+  const agents: { agent: Agent; team: "blue" | "red" }[] = [];
+  let dealt = 0;
+  for (const [team, list, design] of [
+    ["blue", BLUES, HOME],
+    ["red", REDS, AWAY],
+  ] as const)
+    for (const { number, slot, jobs } of list) {
+      const [model, skin] = LOOKS[dealt++ % LOOKS.length];
+      const isKeeper = number === "1";
+      const player = await cast(model, isKeeper ? HOME_KEEPER : design, number, {
+        skin,
+        gloves: isKeeper,
+      });
+      agents.push({ agent: new Agent(player, slot, jobs), team });
+    }
+  const keeper = await cast("b", KEEPER, "1", { gloves: true });
+
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(BALL_RADIUS, 32, 20),
-    new THREE.MeshLambertMaterial({ map: ballTexture() }),
+    new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 }),
   );
   ball.castShadow = true;
   scene.add(ball);
-  const ballDistance = odometer(ballAt);
 
-  const SAMPLES = 3600;
-  const trailPos = new Float32Array(SAMPLES * 6);
-  const trailT = new Float32Array(SAMPLES * 2);
-  const trailIndex: number[] = [];
-  for (let i = 0; i < SAMPLES; i++) {
-    const t = (i / (SAMPLES - 1)) * 11.05;
-    const p = ballAt(t);
-    const q = ballAt(t + 0.004);
-    const o = ballAt(t - 0.004);
-    let nx = -(q[2] - o[2]);
-    let nz = q[0] - o[0];
-    const len = Math.hypot(nx, nz) || 1;
-    nx = (nx / len) * 0.045;
-    nz = (nz / len) * 0.045;
-    trailPos.set([p[0] + nx, 0.02, p[2] + nz, p[0] - nx, 0.02, p[2] - nz], i * 6);
-    trailT.set([t, t], i * 2);
-    if (i) {
-      const a = (i - 1) * 2;
-      trailIndex.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-  }
-  const trailGeometry = new THREE.BufferGeometry();
-  trailGeometry.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
-  trailGeometry.setAttribute("at", new THREE.BufferAttribute(trailT, 1));
-  trailGeometry.setIndex(trailIndex);
-  const trailTime = { value: 0 };
-  const trail = new THREE.Mesh(
-    trailGeometry,
-    new THREE.ShaderMaterial({
-      uniforms: { now: trailTime },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      vertexShader:
-        "attribute float at; varying float v; void main(){ v = at; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
-      fragmentShader:
-        "uniform float now; varying float v; void main(){ float age = now - v; if (age < 0. || age > .9) discard; gl_FragColor = vec4(1., 1., 1., .75 * (1. - age / .9)); }",
-    }),
+  /* A marker over the player you're following, as in any football game. */
+  const marker = new THREE.Mesh(
+    new THREE.ConeGeometry(0.11, 0.17, 4).rotateX(Math.PI),
+    new THREE.MeshBasicMaterial({ color: 0xffcf3f }),
   );
-  trail.frustumCulled = false;
-  scene.add(trail);
+  scene.add(marker);
 
-  /* Aim marker and confetti for the penalty */
-  const reticle = new THREE.Mesh(
-    new THREE.RingGeometry(0.2, 0.27, 40),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false }),
-  );
+  /* Aim, power and confetti for the penalty */
+  const reticle = new THREE.Group();
+  const flat = (color: number, opacity: number) =>
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.3, 40), flat(0xffffff, 1));
+  const charge = new THREE.Mesh(new THREE.CircleGeometry(0.24, 32), flat(0xffcf3f, 0.85));
+  ring.renderOrder = 6;
+  charge.renderOrder = 5;
+  reticle.add(ring, charge);
   reticle.rotation.y = -Math.PI / 2;
   reticle.visible = false;
-  reticle.renderOrder = 5;
   scene.add(reticle);
+
   const BITS = 220;
   const confetti = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(0.16, 0.09),
@@ -257,7 +298,7 @@ export function createStage(
   const bits = Array.from({ length: BITS }, (_, i) => {
     confetti.setColorAt(
       i,
-      new THREE.Color([0x2743d8, 0xffffff, 0xf2c230, 0x7f95ff][i % 4]),
+      new THREE.Color([0x2340d9, 0xffffff, 0xffcf3f, 0x7f95ff][i % 4]),
     );
     return {
       vx: -3 - Math.random() * 7,
@@ -269,13 +310,22 @@ export function createStage(
   });
   scene.add(confetti);
 
-  /* State */
+  /* ---------- State ---------- */
+
   let wanted = 0;
-  let t = 0;
+  let head = 0;
+  let rate = 0;
   let clock = 0;
   let joy = 0;
-  let shot: Shot | null = null;
+  let juggling = 0;
+  let wipeTo: number | null = null;
+  let wipeClock = 0;
+  let warnedCut = -1;
+  let cutNow = true;
+  let shot: Penalty | null = null;
+  let scoredAt = 0;
   let aim: { y: number; z: number } | null = null;
+  let pressed: number | null = null;
   let width = 1;
   let height = 1;
   let portrait = false;
@@ -283,258 +333,348 @@ export function createStage(
   let running = false;
   let last = 0;
 
+  /* ---------- Playhead ---------- */
+
+  /** Moves the tape towards the chapter the visitor is reading. */
+  function advance(dt: number) {
+    if (reduced) {
+      if (head !== STILLS[wanted]) {
+        head = STILLS[wanted];
+        cutNow = true;
+      }
+      return;
+    }
+    if (wipeTo !== null) {
+      wipeClock += dt;
+      if (wipeClock < WIPE) return;
+      head = wipeTo;
+      wipeTo = null;
+      rate = 0;
+      cutNow = true;
+      return;
+    }
+    const goal = HOLDS[wanted];
+    const gap = goal - head;
+    const keepUp = wanted === 1 && gap === 0;
+    juggling = clamp(juggling + (keepUp ? dt * 1.6 : -dt * 4));
+    if (gap === 0 || (juggling > 0.02 && !keepUp)) {
+      rate = 0;
+      return;
+    }
+    const playing = HOLDS.filter((h) => h <= head + 1e-3).length;
+    const ahead = wanted - playing;
+    if (ahead > 2 || ahead < -2) {
+      // Too far to run: cut to the action, like a broadcast would.
+      wipeTo = gap > 0 ? Math.max(HOLDS[wanted - 1] + 0.01, goal - 3.6) : goal;
+      wipeClock = 0;
+      options.onWipe();
+      return;
+    }
+    let pace = gap > 0 ? (ahead > 0 ? 2.2 : 1) : -2.6;
+    if (pace === 1) {
+      // Slow motion for the two moments worth it.
+      for (const at of [defenderTime(5) - 0.05, TACKLE_TIME])
+        pace -= 0.55 * bump(head, at - 0.45, at, at + 0.5);
+    }
+    rate += (pace - rate) * (1 - Math.exp(-dt * 7));
+    const next = head + rate * dt;
+    for (const cut of CUTS) {
+      if (head < cut === goal < cut) continue;
+      const soon = head + rate * WIPE;
+      if (head < cut !== soon < cut) {
+        if (warnedCut !== cut) options.onWipe();
+        warnedCut = cut;
+      }
+      if (head < cut !== next < cut) {
+        cutNow = true;
+        warnedCut = -1;
+      }
+    }
+    if ((goal - head) * (goal - next) <= 0) {
+      head = goal;
+      rate = 0;
+    } else head = next;
+  }
+
   /* ---------- Posing ---------- */
 
-  const facing = (from: Vec2, to: readonly number[]): Vec2 => {
-    const x = to[0] - from[0];
-    const z = to[to.length - 1] - from[1];
-    const len = Math.hypot(x, z) || 1;
-    return [x / len, z / len];
-  };
-  const breathe = (pose: Pose, seed: number) => {
-    const s = Math.sin(clock * 1.7 + seed);
-    pose.lean += s * 0.018;
-    pose.armL += s * 0.03;
-    pose.armR += s * 0.03;
-    return pose;
-  };
+  const DUEL = [0, 1, 2, 3, 4, 5].map(defenderTime);
 
-  function poseHero(at: number) {
-    const p = heroAt(at);
-    const { dir, speed } = headingOf(heroAt, at, [1, 0]);
-    const phase = (heroDistance(at) / STRIDE) * Math.PI * 2;
-    const pose = run(phase, speed / 14);
-    if (speed < 6) breathe(pose, 0);
-    let spin = 0;
-    // The step-over: both feet circle the ball before the burst.
-    const over = at - defenderTime(0);
-    const wind = bump(over, -0.3, -0.18, -0.04);
+  function poseHero(t: number) {
+    const [x, z] = heroAt(t);
+    const v = velocityOf(heroAt, t);
+    const speed = Math.hypot(v[0], v[1]);
+    let heading = heroHeading(t);
+    const pose = move(heroPhase(t), speed);
+
+    // Lean into turns and accelerations.
+    const yaw = wrapAngle(heroHeading(t + 0.05) - heroHeading(t - 0.05)) / 0.1;
+    if (Math.abs(yaw) < 9) pose.roll -= clamp(speed * yaw * 0.02, -0.28, 0.28);
+    const before = velocityOf(heroAt, t - 0.08);
+    const after = velocityOf(heroAt, t + 0.08);
+    const push = (Math.hypot(...after) - Math.hypot(...before)) / 0.16;
+    pose.lean += clamp(push * 0.018, -0.12, 0.16);
+
+    if (speed < 1) {
+      const s = Math.sin(clock * 1.6);
+      const calm = 1 - smooth(0.3, 1, speed);
+      pose.lean += s * 0.018 * calm;
+      pose.armL += s * 0.04 * calm;
+      pose.armR += s * 0.03 * calm;
+      pose.look += Math.sin(clock * 0.55) * 0.3 * calm;
+      pose.nod += 0.05 * calm;
+    } else if (t > CUTS[0]) pose.nod += 0.14;
+
+    // Sole on the ball at every hold where he has it.
+    blend(pose, KICK_OFF, 1 - smooth(0.02, 0.28, t));
+    for (const i of HOLD_TRAPS) {
+      const h = HOLDS[i];
+      blend(pose, TRAP, smooth(h - 0.3, h - 0.02, t) * (1 - smooth(h + 0.02, h + 0.3, t)));
+    }
+
+    // Step-over: both feet circle the ball before the burst.
+    const over = t - DUEL[0];
+    const wind = smooth(-1.15, -0.95, over) * (1 - smooth(-0.4, -0.2, over));
     if (wind > 0) {
-      const w = Math.sin(((over + 0.3) / 0.26) * Math.PI * 4);
+      const w = Math.sin(((over + 1.15) / 0.95) * Math.PI * 4);
+      const l = Math.max(0, w);
+      const r = Math.max(0, -w);
       blend(
         pose,
         {
-          splayL: 0.15 + 0.6 * Math.max(0, w),
-          splayR: 0.15 + 0.6 * Math.max(0, -w),
-          hipL: 0.3 + 0.35 * Math.max(0, w),
-          hipR: 0.3 + 0.35 * Math.max(0, -w),
-          twist: w * 0.4,
-          lean: 0.42,
-          outL: 0.7,
-          outR: 0.7,
+          hipL: 0.35 + 0.5 * l,
+          hipR: 0.35 + 0.5 * r,
+          kneeL: 0.55 + 0.2 * l,
+          kneeR: 0.55 + 0.2 * r,
+          splayL: 0.12 + 0.55 * l,
+          splayR: 0.12 + 0.55 * r,
+          twist: w * 0.35,
+          side: -w * 0.12,
+          lean: 0.36,
+          outL: 0.75,
+          outR: 0.75,
+          elbowL: 0.7,
+          elbowR: 0.7,
+          plant: 1,
         },
-        wind,
+        wind * 0.85,
       );
     }
-    // The roulette: a full turn over the ball.
-    const turn = at - defenderTime(1);
-    if (Math.abs(turn) < 0.2) {
-      spin = smooth(-0.17, 0.15, turn) * Math.PI * 2;
-      blend(pose, { outL: 1.15, outR: 1.15, lean: 0.12, kneeL: 0.6 }, bump(turn, -0.17, 0, 0.17));
+    // Roulette: a full turn over the ball.
+    const spin = t - DUEL[1];
+    if (Math.abs(spin) < 0.6) {
+      heading += smooth(-0.5, 0.32, spin) * Math.PI * 2;
+      blend(
+        pose,
+        { outL: 1.05, outR: 1.05, elbowL: 0.5, elbowR: 0.5, lean: 0.16, side: 0.12 },
+        bump(spin, -0.5, -0.05, 0.4),
+      );
     }
-    for (const k of HERO_KICKS)
-      kick(pose, (at - k) / 0.09, k === LONG_BALL.t0 ? 1.1 : 0.7);
-    // The tackle, then back on his feet.
-    const slide = smooth(TACKLE_TIME - 0.075, TACKLE_TIME - 0.02, at) *
-      (1 - smooth(TACKLE_TIME + 0.12, TACKLE_TIME + 0.21, at));
-    blend(pose, SLIDE, slide);
-    // The academy version of him is a few years shorter.
-    hero.root.scale.setScalar(lerp(0.74, 1, smooth(1.02, 2, at)));
-    hero.root.visible = at > 0.55;
-    hero.place(p[0], p[1], dir[0], dir[1], spin);
+    // Scoop: up and over the sliding defender.
+    const hop = bump(t, DUEL[5] - 0.42, DUEL[5] + 0.02, DUEL[5] + 0.42);
+    if (hop > 0) {
+      blend(
+        pose,
+        { hipL: 1.05, kneeL: 1.5, hipR: 0.5, kneeR: 1.25, outL: 0.9, outR: 0.9, plant: 1 },
+        hop * 0.85,
+      );
+      pose.lift += 0.36 * hop;
+    }
+    for (const k of HERO_KICKS) kick(pose, (t - k.t) / 0.3, k.power, k.open);
+
+    // Calling for it, then the tackle, then the counter that ends in a trip.
+    blend(pose, CALL, bump(t, 37.7, 38.4, 39.4));
+    blend(
+      pose,
+      SLIDE,
+      smooth(TACKLE_TIME - 0.45, TACKLE_TIME - 0.1, t) *
+        (1 - smooth(TACKLE_TIME + 0.7, TACKLE_TIME + 1.25, t)),
+    );
+    if (t > TRIP_TIME && t < CUTS[2]) {
+      blend(pose, TUMBLE, smooth(TRIP_TIME, TRIP_TIME + 0.4, t));
+      pose.lift += 0.3 * bump(t, TRIP_TIME, TRIP_TIME + 0.18, TRIP_TIME + 0.42);
+      blend(pose, SAT, smooth(TRIP_TIME + 1, TRIP_TIME + 1.45, t));
+    }
+
+    // Keepy-uppies while you read about the training pitch.
+    if (juggling > 0) {
+      const beat = clock / JUGGLE;
+      const near = beat - Math.round(beat);
+      const right = Math.round(beat) % 2 === 0;
+      const touch = Math.exp(-((near / 0.2) ** 2));
+      const up = 0.28 + 0.5 * touch;
+      blend(
+        pose,
+        {
+          hipR: right ? up : 0.06,
+          kneeR: right ? up + 0.12 : 0.14,
+          hipL: right ? 0.06 : up,
+          kneeL: right ? 0.14 : up + 0.12,
+          flatL: 1,
+          flatR: 1,
+          lean: 0.12,
+          nod: 0.38,
+          look: 0,
+          outL: 0.55,
+          outR: 0.55,
+          elbowL: 0.8,
+          elbowR: 0.8,
+        },
+        juggling,
+      );
+    }
+    hero.place(x, z, heading);
     hero.apply(pose);
   }
 
-  function poseOpener(at: number) {
-    opener.root.visible = at < 1.2;
-    if (!opener.root.visible) return;
-    opener.place(0.56, 0.12, -1, 0);
-    const pose = breathe(rest(), 1);
-    kick(pose, (at - KICK_TIME) / 0.13, 0.9);
-    if (at > KICK_TIME + 0.15) blend(pose, { nod: -0.25 }, 1);
-    opener.apply(pose);
-  }
-
-  function poseMates(at: number, ballPos: readonly number[]) {
-    const stand = (
-      who: Player,
-      spot: Vec2,
-      from: number,
-      to: number,
-      strike: number,
-      seed: number,
-      extra?: (pose: Pose) => void,
-    ) => {
-      who.root.visible = at > from && at < to;
-      if (!who.root.visible) return;
-      const look = facing(spot, ballPos);
-      who.place(spot[0], spot[1], look[0], look[1]);
-      const pose = breathe(rest(), seed);
-      blend(pose, CROUCH, 0.35 * bump(at, strike - 0.4, strike - 0.12, strike));
-      kick(pose, (at - strike) / 0.09, 0.75);
-      extra?.(pose);
-      who.apply(pose);
-    };
-    stand(mateA, MATE_A, 1.2, 4, 2.28, 2);
-    stand(mateB, MATE_B, 1.2, 4, 2.48, 3);
-    const wall = defenderTime(3) - 0.015;
-    stand(mateWall, MATE_ONE_TWO, 5, 8, wall, 4);
-    stand(mateLong, MATE_LONG, 8.4, 11.4, 9.76, 5, (pose) => {
-      // Chest the long ball down.
-      const c = bump(at, LONG_BALL.t1 - 0.1, LONG_BALL.t1, LONG_BALL.t1 + 0.1);
-      blend(pose, { lean: -0.42, outL: 1.1, outR: 1.1, kneeL: 0.5, kneeR: 0.5, hipL: 0.3, hipR: 0.3 }, c);
-    });
-  }
-
-  function poseDefenders(at: number, ballPos: readonly number[]) {
-    defenders.forEach((who, k) => {
-      const tk = defenderTime(k);
-      const u = at - tk;
-      who.root.visible = u > -2.2 && u < 1.7;
-      if (!who.root.visible) return;
-      const home = defenderSpot(k);
-      // He backs off, gets turned, then can only watch.
-      const back = (1 - smooth(-0.9, -0.12, u)) * -1.6;
-      const x = home[0] + RUN_DIR[0] * back;
-      const z = home[1] + RUN_DIR[1] * back;
-      const look = facing([x, z], u < 0.02 ? [home[0] - RUN_DIR[0] * 6, home[1] - RUN_DIR[1] * 6] : ballPos);
-      const turned = smooth(0.1, 0.4, u);
-      const dx = lerp(-RUN_DIR[0], look[0], turned);
-      const dz = lerp(-RUN_DIR[1], look[1], turned);
-      who.place(x, z, dx || 0.01, dz || 0.01);
-      const pose = breathe(blend(rest(), CROUCH, 1 - turned), k + 7);
-      const caught = bump(u, -0.16, 0.02, 0.36);
-      const move = MOVES[k];
-      if (move === "nutmeg") blend(pose, SPREAD, smooth(-0.2, -0.06, u) * (1 - smooth(0.2, 0.45, u)));
-      else if (move === "stepover") {
-        // Sent to the floor by the feint.
-        const fall = smooth(-0.1, 0.12, u) * (1 - smooth(0.6, 0.85, u));
-        blend(pose, { ...SLIDE, pitch: -0.75, floor: 0.2 }, fall);
-      } else if (move === "scoop") {
-        blend(pose, { ...CHEER, outL: 2.8, outR: 2.8, nod: -0.7, hipL: 0, hipR: 0, kneeL: 0.2, kneeR: 0.2 }, caught);
-        pose.lift = 0.42 * bump(u, -0.12, 0.02, 0.16);
-      } else blend(pose, LUNGE, caught);
-      blend(pose, BEATEN, smooth(0.5, 0.85, u));
-      who.apply(pose);
-    });
-  }
-
-  function poseThief(at: number) {
-    thief.root.visible = at > 9.3 && at < 11.3;
-    if (!thief.root.visible) return;
-    const p = thiefAt(at);
-    const { dir, speed } = headingOf(thiefAt, at, [-1, 0.1]);
-    const pose = run((thiefDistance(at) / STRIDE) * Math.PI * 2, speed / 14);
-    blend(pose, TUMBLE, smooth(TACKLE_TIME, TACKLE_TIME + 0.07, at) * (1 - smooth(10.72, 10.85, at)));
-    pose.lift += 0.35 * bump(at, TACKLE_TIME - 0.01, TACKLE_TIME + 0.035, TACKLE_TIME + 0.09);
-    blend(pose, BEATEN, smooth(10.8, 10.9, at));
-    thief.place(p[0], p[1], dir[0], dir[1]);
-    thief.apply(pose);
-  }
-
-  function poseKeeper(at: number) {
-    keeper.root.visible = at > 9.8;
+  const middle = new THREE.Vector3();
+  function poseKeeper(t: number, dt: number) {
+    keeper.root.visible =
+      t >= CUTS[2] || (!alone(t) && (cutNow || sees(GOAL_LINE, 0)));
     if (!keeper.root.visible) return;
-    const sway = shot ? 0 : Math.sin(clock * 1.9) * 0.45;
-    keeper.place(51.9, sway, -1, 0);
-    const pose = blend(rest(), CROUCH, 0.75 + 0.25 * Math.sin(clock * 3.8) ** 2);
+    const pose = blend(rest(), READY, 0.8 + 0.2 * Math.sin(clock * 5) ** 2);
+    pose.hipTilt += Math.sin(clock * 2.5) * 0.06;
+    let z = Math.sin(clock * 0.9) * 0.3;
     if (shot) {
-      const s = clock - shot.start - RUNUP;
-      const k = smooth(0.06, 0.42, s);
-      const hold = 1 - smooth(1.9, 2.5, s);
-      const reach = Math.sign(shot.diveZ);
-      const far = clamp(Math.abs(shot.diveZ) / GOAL_HALF);
-      const w = k * hold;
+      z = shot.keeperZ;
+      const k = shot.diving();
+      const far = shot.dive.z - z;
+      const side = Math.sign(far) || 1;
+      const since = shot.time - RUN_UP - shot.dive.react;
+      const up = 1 - smooth(2, 2.7, since);
+      // Tilt so that arms at full stretch end up where he thinks it's going.
+      const lateral = Math.min(Math.abs(far), 1.06);
+      const flying = smooth(0.3, 0.75, lateral);
+      const hips = clamp(shot.dive.y - Math.sqrt(1.12 ** 2 - lateral ** 2), 0.28, 1.2);
+      const tilt = Math.atan2(lateral, shot.dive.y - hips);
+      const fall = smooth(0.45, 0.8, since);
+      // Straight at him, he stays up and gets his hands behind it.
+      const high = clamp((shot.dive.y - 0.35) / 1.9);
+      const bend = lerp(1.1, 0.12, high);
       blend(
         pose,
         {
-          roll: -reach * 1.32 * far,
-          hipL: 0.15,
-          hipR: 0.25,
-          kneeL: 0.5,
-          kneeR: 0.3,
-          outL: 2.75,
-          outR: 2.75,
-          armL: 0.3,
-          armR: 0.3,
-          elbowL: 0.05,
-          elbowR: 0.05,
+          hipL: bend,
+          hipR: bend,
+          kneeL: bend * 1.55,
+          kneeR: bend * 1.55,
+          lean: lerp(0.6, 0, high),
+          armL: lerp(0.75, 2.7, high),
+          armR: lerp(0.75, 2.7, high),
+          outL: 0.1,
+          outR: 0.1,
+          elbowL: 0.15,
+          elbowR: 0.15,
+        },
+        k * up * (1 - flying),
+      );
+      blend(
+        pose,
+        {
+          roll: -side * lerp(tilt, 1.45, fall),
+          hipL: side > 0 ? 0.35 : 0.1,
+          hipR: side > 0 ? 0.1 : 0.35,
+          kneeL: side > 0 ? 0.8 : 0.25,
+          kneeR: side > 0 ? 0.25 : 0.8,
+          splayL: 0.15,
+          splayR: 0.15,
+          flatL: 0,
+          flatR: 0,
+          ankleL: -0.5,
+          ankleR: -0.5,
+          outL: 2.85,
+          outR: 2.85,
+          armL: 0.25,
+          armR: 0.25,
+          elbowL: 0.08,
+          elbowR: 0.08,
           lean: 0,
           nod: 0,
           down: 1,
-          // Up through the air, then down on the turf.
-          floor: lerp(0.95, Math.max(0.55, shot.diveY * 0.85), far) * (1 - smooth(0.5, 0.85, s)) +
-            0.28 * smooth(0.5, 0.85, s),
+          floor: lerp(hips, 0.17, fall),
         },
-        w,
+        k * up * flying,
       );
-      keeper.root.position.z = lerp(0, shot.diveZ - reach * 1.15 * far, w);
+      z += Math.max(0, Math.abs(far) - 1.12 * Math.sin(tilt) * flying) * side * k * up;
     }
+    keeper.place(GOAL_LINE - 0.35, z, -Math.PI / 2);
     keeper.apply(pose);
+    if (!shot) return;
+
+    // Give the ball his actual gloves, arms and body to hit.
+    const place = (v: THREE.Vector3): Vec3 => [
+      keeper.root.position.x - v.z,
+      v.y,
+      keeper.root.position.z + v.x,
+    ];
+    const arm = (hand: THREE.Vector3) =>
+      place(middle.copy(hand).add(keeper.chest).multiplyScalar(0.5));
+    const was = shot.result;
+    shot.update(dt, [
+      { at: place(keeper.handL), reach: 0.16, hand: true },
+      { at: place(keeper.handR), reach: 0.16, hand: true },
+      { at: arm(keeper.handL), reach: 0.12, hand: true },
+      { at: arm(keeper.handR), reach: 0.12, hand: true },
+      { at: place(keeper.chest), reach: 0.26, hand: false },
+      { at: place(keeper.hips), reach: 0.2, hand: false },
+    ]);
+    if (shot.result && !was) {
+      scoredAt = clock;
+      options.onResult(shot.result);
+    }
   }
 
-  function playShot(ballPos: THREE.Vector3) {
+  /** The runner's side of the penalty: run-up, strike, reaction. */
+  function poseTaker() {
     if (!shot) return;
-    const s = clock - shot.start;
-    // Run-up and strike.
-    const approach = smooth(0, RUNUP, s);
-    const home: Vec2 = [39.7, 1.5];
-    const plant: Vec2 = [PENALTY_SPOT[0] - 0.35, 0.2];
-    const x = lerp(home[0], plant[0], approach);
-    const z = lerp(home[1], plant[1], approach);
-    const pose = run(approach * Math.PI * 2.5, 0.9 * bump(s, 0, RUNUP * 0.5, RUNUP));
-    kick(pose, (s - RUNUP) / 0.32, 1.15);
-    const after = smooth(RUNUP + FLIGHT, RUNUP + FLIGHT + 0.25, s) * (1 - smooth(3, SHOT_LENGTH, s));
-    if (shot.result === "goal") {
-      blend(pose, CHEER, after);
-      pose.lift += 0.4 * after * Math.abs(Math.sin(clock * 6));
-    } else blend(pose, { ...BEATEN, nod: 0.6 }, after);
-    const back = smooth(3, SHOT_LENGTH, s);
-    // He turns to the camera to celebrate.
-    const turn = after * Math.PI * (shot.result === "goal" ? 1 : 0);
-    hero.place(lerp(x, home[0], back), lerp(z, home[1], back), 1, -0.12, turn);
-    hero.apply(pose);
-
-    const f = (s - RUNUP) / FLIGHT;
-    if (f <= 0) return;
-    const end = shot.result === "goal" ? 53.9 : 51.5;
-    const k = Math.min(1, f);
-    const curl = Math.sin(k * Math.PI) * -Math.sign(shot.z || 1) * 0.55;
-    ballPos.set(
-      lerp(PENALTY_SPOT[0], end, k),
-      lerp(BALL_RADIUS, shot.y, k) + Math.sin(k * Math.PI) * 0.35,
-      lerp(0, shot.z, k) + curl,
-    );
-    if (f > 1) {
-      const d = (f - 1) * FLIGHT;
-      const bounce = Math.abs(Math.cos(d * 6)) * Math.exp(-d * 2.4);
-      if (shot.result === "goal") ballPos.y = BALL_RADIUS + (shot.y - BALL_RADIUS) * (d < 0.26 ? Math.cos(d * 6) : bounce * 0.4);
-      else {
-        ballPos.x -= 4.5 * (1 - Math.exp(-d * 1.6));
-        ballPos.z += Math.sign(shot.z || 1) * 3.4 * (1 - Math.exp(-d * 1.6));
-        ballPos.y = BALL_RADIUS + (shot.y - BALL_RADIUS + 0.25) * bounce;
-      }
-      if (!shot.announced) {
-        shot.announced = true;
-        options.onResult(shot.result);
+    const s = shot.time;
+    const u = clamp(s / RUN_UP);
+    const along = 0.45 * u * u * (3 - 2 * u) + 0.55 * u ** 1.5;
+    const to = [PENALTY_SPOT[0] - 0.4, 0.2];
+    const dir = [to[0] - PENALTY_MARK[0], to[1] - PENALTY_MARK[1]];
+    const run = Math.hypot(dir[0], dir[1]);
+    const past = 0.8 * smooth(0, 0.6, s - RUN_UP);
+    const x = PENALTY_MARK[0] + dir[0] * along + (dir[0] / run) * past;
+    const z = PENALTY_MARK[1] + dir[1] * along + (dir[1] / run) * past;
+    const speed = u < 1 ? 5.2 * smooth(0, 0.35, u) : 5.2 * (1 - smooth(0, 0.5, s - RUN_UP));
+    const pose = move((run * along) / 2.6 + 0.02, speed);
+    kick(pose, (s - RUN_UP) / 0.34, 0.7 + 0.5 * shot.power, 0.15);
+    let heading = Math.atan2(dir[0], dir[1]);
+    const square = Math.atan2(GOAL_LINE - PENALTY_SPOT[0], shot.aimZ);
+    heading += wrapAngle(square - heading) * smooth(RUN_UP - 0.3, RUN_UP + 0.1, s);
+    if (shot.result) {
+      const after = smooth(0.15, 0.6, clock - scoredAt);
+      if (shot.result === "goal") {
+        // He turns to you to celebrate.
+        blend(pose, CHEER, after);
+        pose.lift += 0.32 * after * Math.abs(Math.sin(clock * 5.5));
+        heading += wrapAngle(-Math.PI / 2 - heading) * after;
+      } else blend(pose, { ...BEATEN, nod: 0.55 }, after);
+      if (clock - scoredAt > 3) {
+        shot = null;
+        cutNow = true;
+        return;
       }
     }
-    if (s > SHOT_LENGTH) shot = null;
+    hero.place(x, z, heading);
+    hero.apply(pose);
   }
 
   const net = stadium.net.geometry.getAttribute("position") as THREE.BufferAttribute;
   let netMoving = false;
   function ripple() {
-    const s = shot && shot.result === "goal" ? clock - shot.start - RUNUP - FLIGHT * 0.9 : -1;
-    const live = s > 0;
+    const hit = shot?.net ?? null;
+    const s = hit && shot ? shot.time - hit.at : -1;
+    const live = s >= 0;
     if (!live && !netMoving) return;
     netMoving = live;
     for (let i = 0; i < net.count; i++) {
       let push = 0;
-      if (live && shot) {
+      if (live && hit) {
         // The net plane is turned -90°, so its local x runs along +z.
-        const d = Math.hypot(net.getX(i) - shot.z, net.getY(i) + GOAL_HEIGHT / 2 - shot.y);
-        push = -0.75 * Math.exp(-d * 0.9) * Math.exp(-s * 2.6) * Math.cos(s * 13 - d * 2);
+        const d = Math.hypot(net.getX(i) - hit.z, net.getY(i) + GOAL_HEIGHT / 2 - hit.y);
+        push =
+          -0.8 * hit.force * Math.exp(-d * 0.9) * Math.exp(-s * 2.6) * Math.cos(s * 13 - d * 2);
       }
       net.setZ(i, push);
     }
@@ -543,7 +683,7 @@ export function createStage(
 
   const dummy = new THREE.Object3D();
   function celebrate() {
-    const s = shot && shot.result === "goal" ? clock - shot.start - RUNUP - FLIGHT : -1;
+    const s = shot?.result === "goal" ? clock - scoredAt : -1;
     confetti.visible = s > 0;
     if (s <= 0) return;
     bits.forEach((b, i) => {
@@ -563,101 +703,201 @@ export function createStage(
 
   /* ---------- Frame ---------- */
 
-  const spinAxis = new THREE.Vector3(0, 0, -1);
+  const frustum = new THREE.Frustum();
+  const lens = new THREE.Matrix4();
+  const bubble = new THREE.Sphere(new THREE.Vector3(), 2.6);
+  const sees = (x: number, z: number) => {
+    bubble.center.set(x, 1, z);
+    return frustum.intersectsSphere(bubble);
+  };
+
+  // The camera is a real one on a real operator: it follows, it doesn't snap.
   const eye = new THREE.Vector3();
   const lookAt = new THREE.Vector3();
+  const eyeSpeed = new THREE.Vector3();
+  const lookSpeed = new THREE.Vector3();
+  const goalEye = new THREE.Vector3();
+  const goalLook = new THREE.Vector3();
+  const pull = new THREE.Vector3();
+  // A spring trails a moving target, so aim a little ahead of it.
+  const eyeLead = new THREE.Vector3();
+  const lookLead = new THREE.Vector3();
+  const wasEye = new THREE.Vector3();
+  const wasLook = new THREE.Vector3();
+  function lead(ahead: THREE.Vector3, to: THREE.Vector3, was: THREE.Vector3, w: number, dt: number) {
+    if (dt <= 0) return;
+    pull.copy(to).sub(was).multiplyScalar(1.4 / (w * dt));
+    was.copy(to);
+    ahead.lerp(pull.clampLength(0, 3), 1 - Math.exp(-dt * 6));
+    to.add(ahead);
+  }
+  function follow(at: THREE.Vector3, speed: THREE.Vector3, to: THREE.Vector3, w: number, dt: number) {
+    // Critically damped spring, exact for any frame length.
+    const decay = Math.exp(-w * dt);
+    at.sub(to);
+    pull.copy(at).multiplyScalar(w).add(speed).multiplyScalar(dt);
+    speed.addScaledVector(pull, -w).multiplyScalar(decay);
+    at.add(pull).multiplyScalar(decay).add(to);
+  }
+
+  const lastBall = new THREE.Vector3();
+  const axis = new THREE.Vector3();
+  const spinBy = new THREE.Quaternion();
+  let shadowReach = 0;
+
   function render(dt: number) {
     clock += dt;
-    if (reduced) t = stillFor(wanted);
-    else if (Math.abs(wanted - t) > 1.6) t = wanted - Math.sign(wanted - t) * 0.35;
-    else t += (wanted - t) * (1 - Math.exp(-dt * 8));
-    if (t < 10.9 && shot) shot = null;
+    const from = head;
+    advance(dt);
+    const t = head;
+    if (t < CUTS[2] && shot) shot = null;
 
+    /* Ball */
     const b = ballAt(t);
-    ball.position.set(b[0], b[1], b[2]);
-    const next = ballAt(t + 0.01);
-    const vx = next[0] - b[0];
-    const vz = next[2] - b[2];
-    if (vx * vx + vz * vz > 1e-5) spinAxis.set(vz, 0, -vx).normalize();
-    ball.quaternion.setFromAxisAngle(spinAxis, ballDistance(t) / BALL_RADIUS);
+    if (juggling > 0) {
+      const tau = clock - Math.floor(clock / JUGGLE) * JUGGLE;
+      const y = 0.34 + 0.5 * GRAVITY * tau * (JUGGLE - tau);
+      b[1] = lerp(b[1], y, smooth(0, 1, juggling));
+    }
+
+    /* Everyone else */
+    const crowdStep = Math.min(0.1, Math.max(dt, Math.abs(t - from)));
+    const empty = alone(t);
+    const runner = heroAt(t);
+    lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(lens);
+    for (const { agent } of agents) {
+      if (empty) agent.player.root.visible = false;
+      else agent.update(t, crowdStep, clock, b, runner, cutNow, cutNow ? () => true : sees);
+    }
 
     poseHero(t);
-    poseOpener(t);
-    poseMates(t, b);
-    poseDefenders(t, b);
-    poseThief(t);
-    poseKeeper(t);
-    playShot(ball.position);
+    poseKeeper(t, dt);
+    poseTaker();
+    const live = shot?.live ? shot.ball : b;
+    ball.position.set(live[0], live[1], live[2]);
+    axis.copy(ball.position).sub(lastBall);
+    const rolled = Math.hypot(axis.x, axis.z);
+    if (!cutNow && rolled > 1e-5 && rolled < 2) {
+      axis.set(axis.z / rolled, 0, -axis.x / rolled);
+      ball.quaternion.premultiply(spinBy.setFromAxisAngle(axis, rolled / BALL_RADIUS));
+    }
+    lastBall.copy(ball.position);
     ripple();
     celebrate();
-    trailTime.value = t;
-    for (const { mesh, from, to } of stadium.paint) {
-      const shown = smooth(from, from + 0.12, t) * (1 - smooth(to - 0.12, to, t));
+
+    stadium.training.visible = t >= CUTS[0] && t < CUTS[1];
+    for (const { mesh, from: a, to } of stadium.paint) {
+      const shown = smooth(a, a + 0.5, t) * (1 - smooth(to - 0.5, to, t));
       mesh.visible = shown > 0;
       (mesh.material as THREE.MeshLambertMaterial).opacity = shown * 0.88;
     }
-
-    joy = lerp(joy, shot?.announced && shot.result === "goal" ? 1 : 0, 1 - Math.exp(-dt * 4));
+    joy = lerp(joy, shot?.result === "goal" ? 1 : 0, 1 - Math.exp(-dt * 4));
     stadium.crowd.uTime.value = reduced ? 0 : clock;
     stadium.crowd.uJoy.value = joy;
 
-    const ready = t > 10.9 && !shot;
+    marker.visible = t > CUTS[1] + 0.2 && t < CUTS[2];
+    marker.position.set(hero.root.position.x, 2.2 + Math.sin(clock * 3) * 0.03, hero.root.position.z);
+    marker.rotation.y = clock * 1.6;
+
+    const ready = t >= END && !shot;
     reticle.visible = ready && !!aim;
-    if (aim) reticle.position.set(52.4, aim.y, aim.z);
+    if (aim) reticle.position.set(GOAL_LINE - 0.1, aim.y, aim.z);
+    const power = pressed === null ? 0 : powerNow();
+    charge.scale.setScalar(Math.max(0.001, power));
+    (charge.material as THREE.MeshBasicMaterial).color.set(power > 0.8 ? 0xff5a36 : 0xffcf3f);
     canvas.style.cursor = reticle.visible ? "crosshair" : "";
 
-    // Paused mid-move, the camera keeps drifting around the frozen play.
+    /* Camera */
     const cam = cameraAt(t);
-    const drift = reduced ? 0 : 1 - smooth(10.8, 11, t);
-    const sway = Math.sin(clock * 0.23) * 0.07 * drift;
-    const reach = portrait ? 1.12 : 1;
-    eye.set(...cam.position);
-    lookAt.set(...cam.target);
-    eye.sub(lookAt).multiplyScalar(reach);
-    eye.applyAxisAngle(camera.up, sway).add(lookAt);
-    eye.y = Math.max(0.35, eye.y);
-    camera.position.copy(eye);
+    goalEye.set(...cam.position);
+    goalLook.set(...cam.target);
+    if (cutNow) {
+      eye.copy(goalEye);
+      lookAt.copy(goalLook);
+      eyeSpeed.set(0, 0, 0);
+      lookSpeed.set(0, 0, 0);
+      eyeLead.set(0, 0, 0);
+      lookLead.set(0, 0, 0);
+      wasEye.copy(goalEye);
+      wasLook.copy(goalLook);
+    } else {
+      lead(eyeLead, goalEye, wasEye, 5.5, dt);
+      lead(lookLead, goalLook, wasLook, 8, dt);
+      follow(eye, eyeSpeed, goalEye, 5.5, dt);
+      follow(lookAt, lookSpeed, goalLook, 8, dt);
+    }
+    // Waiting for you, it drifts a little instead of freezing.
+    const drift = reduced || t >= CUTS[2] ? 0 : 1;
+    camera.position.copy(eye).sub(lookAt);
+    camera.position.multiplyScalar(portrait ? 1.12 : 1);
+    camera.position.applyAxisAngle(camera.up, Math.sin(clock * 0.23) * 0.06 * drift);
+    camera.position.add(lookAt);
+    camera.position.y = Math.max(0.35, camera.position.y);
     camera.lookAt(lookAt);
 
     // Leave room for the words: play sits right on wide screens, high on phones.
-    const words = portrait ? 0 : 0.17 - 0.03 * smooth(10.8, 11, t);
+    const words = portrait ? 0 : 0.17 - 0.03 * smooth(CUTS[2] - 0.1, CUTS[2], t);
     camera.setViewOffset(width, height, -width * words, portrait ? height * 0.2 : 0, width, height);
 
-    const focus = lookAt;
-    const spread = clamp(cam.distance * 0.95, 13, 30);
-    sun.target.position.set(focus.x, 0, focus.z);
+    // Shadows cover what's on screen, moving in whole steps so edges don't crawl.
+    const reach = Math.ceil(clamp(cam.distance * 1.05, 11, 26) / 5) * 5;
+    sun.target.position.set(Math.round(lookAt.x), 0, Math.round(lookAt.z));
     sun.position.copy(sun.target.position).add(sunOffset);
-    const sc = sun.shadow.camera;
-    if (sc.right !== spread) {
-      sc.left = sc.bottom = -spread;
-      sc.right = sc.top = spread;
-      sc.far = 100;
-      sc.updateProjectionMatrix();
+    rim.target.position.copy(sun.target.position);
+    rim.position.copy(sun.target.position).add(rimOffset);
+    for (const o of [sun, sun.target, rim, rim.target]) o.updateMatrixWorld();
+    if (reach !== shadowReach) {
+      shadowReach = reach;
+      const c = sun.shadow.camera;
+      c.left = c.bottom = -reach;
+      c.right = c.top = reach;
+      c.updateProjectionMatrix();
     }
     renderer.render(scene, camera);
+    cutNow = false;
+    options.onTick(t, live, dots);
   }
 
-  // Slow machines get fewer pixels, then no shadows, instead of a slideshow.
+  const dots = (): Dot[] => [
+    ...agents
+      .filter(({ agent }) => agent.player.root.visible || !alone(head))
+      .map(({ agent, team }): Dot => ({ x: agent.x, z: agent.z, team })),
+    { x: hero.root.position.x, z: hero.root.position.z, team: "hero" },
+  ];
+
+  /* Slow machines get fewer pixels, then no shadows, instead of a slideshow. */
   let quality = 1;
-  let slow = 0;
+  let spent = 0;
   let sampled = 0;
+  let before = 0;
+  let tuned = false;
   function applyQuality() {
-    const cap = Math.min(window.devicePixelRatio, small ? 1.5 : 1.75);
+    const cap = Math.min(window.devicePixelRatio, modest ? 1.35 : 1.6);
     renderer.setPixelRatio(cap * quality);
     renderer.setSize(width, height, false);
   }
   function adapt(elapsed: number) {
     // Long gaps are a hidden tab, not a slow one.
-    if (quality <= 0.5 || elapsed > 400) return;
-    sampled++;
-    if (elapsed > 30) slow++;
-    if (sampled < 45) return;
-    if (slow > 30) {
-      quality = Math.max(0.5, quality * 0.72);
-      if (quality <= 0.52) sun.castShadow = false;
-      applyQuality();
+    if (tuned || elapsed > 400) return;
+    spent += elapsed;
+    if (++sampled < 45) return;
+    const mean = spent / sampled;
+    spent = sampled = 0;
+    if (before && mean > before * 0.93) {
+      // Fewer pixels didn't help, so pixels weren't the problem.
+      quality /= 0.8;
+      sun.castShadow = false;
+      tuned = true;
+    } else if (mean > 21) {
+      before = mean;
+      quality *= 0.8;
+      tuned = quality < 0.45;
+    } else {
+      before = 0;
+      return;
     }
-    sampled = slow = 0;
+    applyQuality();
   }
 
   function loop(now: number) {
@@ -666,11 +906,39 @@ export function createStage(
     const elapsed = now - last;
     last = now;
     adapt(elapsed);
-    render(Math.min(0.1, elapsed / 1000));
+    render(Math.min(0.05, Math.max(0, elapsed / 1000)));
   }
 
+  function resize() {
+    const w = canvas.clientWidth || 1;
+    const h = canvas.clientHeight || 1;
+    if (w === width && h === height) return;
+    width = w;
+    height = h;
+    portrait = width / height < 0.95;
+    applyQuality();
+    camera.aspect = width / height;
+    camera.fov = portrait ? 46 : 32;
+    camera.updateProjectionMatrix();
+  }
+
+  /* Everything reaches the GPU now, so nothing hitches when it first appears. */
+  resize();
+  for (const { mesh } of stadium.paint) mesh.visible = true;
+  confetti.visible = true;
+  reticle.visible = true;
+  await renderer.compileAsync(scene, camera);
+  scene.traverse((o) => {
+    const material = (o as THREE.Mesh).material as THREE.Material | undefined;
+    const map = (material as THREE.MeshStandardMaterial | undefined)?.map;
+    if (map) renderer.initTexture(map);
+  });
+  render(0);
+
+  /* ---------- Penalty input ---------- */
+
   const ray = new THREE.Raycaster();
-  const goalPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), -52.5);
+  const goalPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), -GOAL_LINE);
   const hit = new THREE.Vector3();
   function pointAt(clientX: number, clientY: number) {
     const box = canvas.getBoundingClientRect();
@@ -681,53 +949,42 @@ export function createStage(
       ),
       camera,
     );
-    if (t < 10.9 || !ray.ray.intersectPlane(goalPlane, hit)) return null;
-    if (Math.abs(hit.z) > GOAL_HALF + 0.7 || hit.y > GOAL_HEIGHT + 0.6 || hit.y < -0.4) return null;
+    if (head < END || !ray.ray.intersectPlane(goalPlane, hit)) return null;
+    if (Math.abs(hit.z) > GOAL_HALF + 0.8 || hit.y > GOAL_HEIGHT + 0.7 || hit.y < -0.5)
+      return null;
     return {
-      y: clamp(hit.y, 0.25, GOAL_HEIGHT - 0.2),
-      z: clamp(hit.z, -GOAL_HALF + 0.25, GOAL_HALF - 0.25),
+      y: clamp(hit.y, 0.15, GOAL_HEIGHT - 0.12),
+      z: clamp(hit.z, -GOAL_HALF + 0.15, GOAL_HALF - 0.15),
     };
   }
-
-  function shoot(target?: { y: number; z: number } | null) {
-    if (t < 10.9 || shot) return false;
-    const at = target ?? {
-      y: 0.35 + Math.random() * 1.7,
-      z: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 2.3),
-    };
-    const readIt = Math.random() < 0.45;
-    const side = at.z >= 0 ? 1 : -1;
-    // Right in the corner beats him even when he guesses correctly.
-    const corner = Math.abs(at.z) > 2.9 || (at.y > 1.85 && Math.abs(at.z) > 1.8);
-    const central = Math.abs(at.z) < 0.7;
-    const saved = readIt && (!corner || Math.random() < 0.25);
-    shot = {
-      start: clock,
-      y: at.y,
-      z: at.z,
-      diveZ: saved ? at.z || 0.1 : readIt ? side * 2 : central ? side * 2.6 : -side * 2.6,
-      diveY: saved ? at.y : 0.9,
-      result: saved ? "save" : "goal",
-      announced: false,
-    };
+  /** Rises to full, then falls again if you hold on too long. */
+  function powerNow() {
+    const s = pressed === null ? 0 : (clock - pressed) / 0.85;
+    const m = s % 2;
+    return m < 1 ? m : 2 - m;
+  }
+  function shoot(target?: { y: number; z: number } | null, power = 0.62) {
+    if (head < END || shot) return false;
+    const at = target ??
+      aim ?? {
+        y: 0.3 + Math.random() * 1.8,
+        z: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 2.1),
+      };
+    shot = new Penalty(at, clamp(power, 0.12, 1), keeper.root.position.z);
     aim = null;
+    pressed = null;
     return true;
   }
 
   return {
-    setTime(next: number) {
-      wanted = next;
+    /** Which part of the story is being read. */
+    setChapter(next: number) {
+      wanted = clamp(next, 0, HOLDS.length - 1);
     },
+    /** True once the play has reached this chapter's hold. */
+    settled: () => wipeTo === null && head === HOLDS[wanted],
     setNight,
-    resize() {
-      width = canvas.clientWidth || 1;
-      height = canvas.clientHeight || 1;
-      portrait = width / height < 0.95;
-      applyQuality();
-      camera.aspect = width / height;
-      camera.fov = portrait ? 46 : 32;
-      camera.updateProjectionMatrix();
-    },
+    resize,
     start() {
       if (running) return;
       running = true;
@@ -739,13 +996,39 @@ export function createStage(
       cancelAnimationFrame(frame);
     },
     aimAt(x: number, y: number) {
-      const before = !!aim;
-      aim = pointAt(x, y);
-      if (before !== !!aim) options.onAim(!!aim);
+      if (!shot) aim = pointAt(x, y);
     },
-    shootAt(x: number, y: number) {
-      const target = pointAt(x, y);
-      return target ? shoot(target) : false;
+    /** 0…1 while a shot is being loaded. */
+    power: () => powerNow(),
+    /** Press to start the power, let go to shoot. */
+    press(x?: number, y?: number) {
+      if (wanted === HOLDS.length - 1 && head < CUTS[2] && wipeTo === null) {
+        // Impatient: go straight to the penalty.
+        wipeTo = CUTS[2] + 0.01;
+        wipeClock = 0;
+        options.onWipe();
+        return false;
+      }
+      if (head < END || shot) return false;
+      if (x !== undefined && y !== undefined) {
+        aim = pointAt(x, y);
+        if (!aim) return false;
+      } else
+        aim ??= {
+          y: 0.3 + Math.random() * 1.8,
+          z: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 2.1),
+        };
+      pressed = clock;
+      return true;
+    },
+    release() {
+      if (pressed === null) return;
+      // A quick tap is a normal shot, not a pass to the keeper.
+      const power = clock - pressed < 0.18 ? 0.62 : powerNow();
+      shoot(aim, power);
+    },
+    cancel() {
+      pressed = null;
     },
     shoot,
     dispose() {
