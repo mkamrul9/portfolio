@@ -110,10 +110,15 @@
   object-fit: cover;
   object-position: 50% 30%;
 }
+.match-film[data-spot] {
+  transform: translateY(-12%);
+}
 @media (min-aspect-ratio: 95/100) {
-  .match-film {
+  .match-film,
+  .match-film[data-spot] {
     inset: 0;
     aspect-ratio: auto;
+    transform: none;
   }
 }
 .match-film canvas {

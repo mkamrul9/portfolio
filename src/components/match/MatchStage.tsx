@@ -484,7 +484,9 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
           ...show,
           light,
           onStep: report.note,
-          onShare: (share) => say(`The 3D match is loading: ${Math.round(share * 100)}%`),
+          onShare: (share) => {
+            if (!over) say(`The 3D match is loading: ${Math.round(share * 100)}%`);
+          },
           // The clock on the wall isn't his until he's out there.
           onTick: (time, ball, dots) => {
             if (built && stage === built) tick(time, ball, dots);

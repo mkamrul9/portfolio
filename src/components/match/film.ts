@@ -118,6 +118,9 @@ export async function createFilm(
   function follow() {
     if (cutting || video.seeking) return;
     const now = video.currentTime;
+    // The penalty has more to say below: its picture moves up, to keep the ball clear.
+    const spot = list.wipes[list.wipes.length - 1] + COVERED;
+    box.toggleAttribute("data-spot", at === LAST && (part !== "play" || now >= spot));
     if (reduced) {
       if (at !== wanted || part !== "hold") {
         at = wanted;
