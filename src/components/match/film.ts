@@ -65,12 +65,15 @@ export async function createFilm(
 
   /* ---------- The projector ---------- */
 
+  /** Holds this picture up until the film has found its next one. */
+  function freeze() {
+    if (video.readyState < 2) return;
+    veil.getContext("2d")?.drawImage(video, 0, 0, veil.width, veil.height);
+    veil.style.transition = "none";
+    veil.style.opacity = "1";
+  }
   function seek(to: number, soft = true) {
-    if (soft && video.readyState >= 2) {
-      veil.getContext("2d")?.drawImage(video, 0, 0, veil.width, veil.height);
-      veil.style.transition = "none";
-      veil.style.opacity = "1";
-    }
+    if (soft) freeze();
     wiped = -1;
     video.currentTime = to;
   }
@@ -214,6 +217,7 @@ export async function createFilm(
       const spot = time();
       night = next;
       list = FILM[night ? "night" : "day"];
+      freeze();
       video.src = SOURCE(night);
       video.addEventListener("loadedmetadata", () => jump(spot), { once: true });
       if (running && !reduced) video.play().catch(() => {});
