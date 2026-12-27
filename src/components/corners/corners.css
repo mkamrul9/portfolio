@@ -2,6 +2,8 @@
    corner and the ball on the centre spot. */
 .section.corners {
   padding-block: 72px 96px;
+  /* Arrive with nothing of the match left under the header. */
+  scroll-margin-top: calc(var(--header) - 92px);
 }
 .corners::before {
   display: none;
@@ -102,6 +104,7 @@
   color: var(--muted);
   font-size: 17px;
   line-height: 1.4;
+  text-wrap: balance;
 }
 .corner-art {
   position: relative;
@@ -137,14 +140,14 @@
   translate: -52%;
 }
 .is-experience img:nth-child(1) {
-  height: 92%;
-  right: 10%;
+  height: 90%;
+  right: 2%;
   top: 0;
   rotate: 8deg;
 }
 .is-experience img:nth-child(2) {
-  height: 104%;
-  left: 14%;
+  height: 100%;
+  left: 2%;
   top: -2%;
   rotate: -5deg;
 }

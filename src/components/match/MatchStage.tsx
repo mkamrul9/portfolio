@@ -125,7 +125,8 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       }
       html.toggleAttribute(
         "data-past-match",
-        y > story.offsetHeight - screen * 0.12,
+        // The header goes solid before the scoreboard slides under it.
+        y > story.offsetHeight - Math.max(screen * 0.12, 150),
       );
     };
     const measure = () => {

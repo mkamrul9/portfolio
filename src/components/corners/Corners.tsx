@@ -43,7 +43,7 @@ const corners: { href: string; name: string; line: string; art: ReactNode }[] = 
   {
     href: "#skills",
     name: "Skills",
-    line: "The starting eleven, and who’s on the bench",
+    line: "The starting eleven and the bench",
     art: (
       <>
         {shirt(8)}
