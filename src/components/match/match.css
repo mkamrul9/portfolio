@@ -280,7 +280,9 @@
   font-variant-numeric: tabular-nums;
 }
 .match-board > span {
+  flex: none;
   padding-inline: 12px;
+  white-space: nowrap;
 }
 .match-team {
   background: var(--home);
@@ -491,6 +493,16 @@
   .match-call {
     left: 50%;
     top: 20%;
+  }
+}
+@media (max-width: 385px) {
+  .match-board.is-last > span {
+    padding-inline: 8px;
+  }
+  .match-board.is-last .match-next {
+    gap: 6px;
+    padding-inline: 6px;
+    font-size: 15.5px;
   }
 }
 @media (max-height: 640px) and (min-width: 901px) {

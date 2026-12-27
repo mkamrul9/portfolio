@@ -22,7 +22,7 @@ const LIGHT_KEY = "match-light";
 const readingTime = (words: number) => clamp(words * 250 - 3000, 2200, 7500);
 
 /** At the penalty, autoplay leaves this much longer to take it, in ms. */
-const PENALTY_WAIT = 5000;
+const PENALTY_WAIT = 2500;
 
 const CALLS: Record<ShotResult, string> = {
   goal: "Goal!",

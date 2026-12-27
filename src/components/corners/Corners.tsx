@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { ArrowDown } from "lucide-react";
 import { RESUME } from "@/data/links";
+import { projectData } from "@/data/projects";
 import NoteCover from "../notes/NoteCover";
 import Pitch from "./Pitch";
 import "./corners.css";
@@ -20,7 +21,7 @@ const corners: { href: string; name: string; line: string; art: ReactNode }[] = 
   {
     href: "#projects",
     name: "Projects",
-    line: "Five apps and two command-line tools",
+    line: `${projectData.length} things I’ve built`,
     art: (
       <>
         <Image src="/campaigns/kidraw-0.webp" alt="" width={1157} height={955} sizes="190px" />
