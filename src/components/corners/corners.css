@@ -111,6 +111,8 @@
   flex: 1;
   align-self: stretch;
   min-height: 0;
+  /* Everything in it is as big as the space allows, both ways. */
+  container-type: size;
   transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 .corner-art > * {
@@ -122,31 +124,31 @@
   max-width: none;
 }
 .is-projects img:nth-child(1) {
-  height: 74%;
+  height: min(74cqh, 50cqw);
   left: 0;
   top: 2%;
   rotate: -6deg;
 }
 .is-projects img:nth-child(2) {
-  height: 96%;
+  height: min(96cqh, 78cqw);
   right: 4%;
   top: 0;
   rotate: 7deg;
 }
 .is-projects img:nth-child(3) {
-  height: 84%;
+  height: min(84cqh, 62cqw);
   left: 50%;
   bottom: 0;
   translate: -52%;
 }
 .is-experience img:nth-child(1) {
-  height: 90%;
+  height: min(90cqh, 66cqw);
   right: 2%;
   top: 0;
   rotate: 8deg;
 }
 .is-experience img:nth-child(2) {
-  height: 100%;
+  height: min(100cqh, 73cqw);
   left: 2%;
   top: -2%;
   rotate: -5deg;
@@ -154,11 +156,11 @@
 .corner-shirt {
   display: grid;
   place-items: center;
-  height: 78%;
+  height: min(78cqh, 47cqw);
   aspect-ratio: 300 / 327;
   padding-top: 4%;
   background: center / contain no-repeat;
-  font: 800 clamp(22px, 3vw, 42px) / 1 var(--display);
+  font: 800 min(27cqh, 16cqw) / 1 var(--display);
   font-stretch: 112%;
 }
 .corner-shirt:nth-child(1) {
@@ -178,7 +180,7 @@
   translate: -50%;
 }
 .is-blog > span {
-  height: 82%;
+  height: min(82cqh, 54cqw);
   aspect-ratio: 600 / 430;
   background: var(--paper);
 }
@@ -320,6 +322,14 @@
   .corner-words {
     flex: none;
   }
+  .corner-art {
+    width: 100%;
+    max-width: 260px;
+  }
+  .corners-pitch {
+    height: clamp(440px, calc(100vh - 370px), 640px);
+    height: clamp(440px, calc(100svh - 370px), 640px);
+  }
 }
 /* On a phone, all four corners on one screen. */
 @media (max-width: 760px) {
@@ -361,15 +371,6 @@
   .corner-words > span {
     font-size: 14px;
     line-height: 1.35;
-  }
-  /* As wide as the corner allows, so nobody hides behind the captain. */
-  .corner-shirt {
-    width: 43%;
-    height: auto;
-    font-size: clamp(20px, 6vw, 26px);
-  }
-  .corner-shirt:nth-child(3) {
-    bottom: 0;
   }
   .corner-flag {
     top: -30px;
