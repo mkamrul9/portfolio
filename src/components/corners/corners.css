@@ -354,6 +354,15 @@
     font-size: 14px;
     line-height: 1.35;
   }
+  /* As wide as the corner allows, so nobody hides behind the captain. */
+  .corner-shirt {
+    width: 43%;
+    height: auto;
+    font-size: clamp(20px, 6vw, 26px);
+  }
+  .corner-shirt:nth-child(3) {
+    bottom: 0;
+  }
   .corner-flag {
     top: -30px;
     height: 30px;

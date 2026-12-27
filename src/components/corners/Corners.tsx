@@ -56,7 +56,7 @@ const corners: { href: string; name: string; line: string; art: ReactNode }[] = 
   {
     href: "#blog",
     name: "Blog",
-    line: "What I learned from building these",
+    line: "What I learned building these",
     art: (
       <>
         <span data-tone="blue">
