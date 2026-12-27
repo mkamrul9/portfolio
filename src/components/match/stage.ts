@@ -1114,7 +1114,11 @@ export async function createStage(
   for (const { mesh } of stadium.paint) mesh.visible = true;
   confetti.visible = true;
   reticle.visible = true;
-  await renderer.compileAsync(scene, camera);
+  // Some drivers never report back: after a while, just draw.
+  await Promise.race([
+    renderer.compileAsync(scene, camera),
+    new Promise((late) => window.setTimeout(late, 6000)),
+  ]);
   scene.traverse((o) => {
     const material = (o as THREE.Mesh).material as THREE.Material | undefined;
     const map = (material as THREE.MeshStandardMaterial | undefined)?.map;

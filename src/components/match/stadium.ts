@@ -448,15 +448,15 @@ export function buildStadium(font: string, spacing: number) {
     pitchPaint(group, font, "Ishwardi", -30, -18.8, 7, 62, CUTS[0], 7.1),
     pitchPaint(group, font, "Pabna", -26, -8.8, 4.6, 92, 9, 13.4),
     pitchPaint(group, font, "Padma", -14.5, -10.8, 4.6, 94, 10.1, 13.4),
-    pitchPaint(group, font, "Rajshahi", -6.98, -23.89, 2.77, 114, 11.4, 14.2),
-    pitchPaint(group, font, "RUET", -1.13, -16.04, 3.47, 119, 15.2, 17.4),
-    pitchPaint(group, font, "PyTorch", 5.65, -7.82, 2.93, 98, 18.6, 20.8),
-    pitchPaint(group, font, "MSc", 12.24, 0.49, 3.91, 83, 22, 24.2),
-    pitchPaint(group, font, "scale", 15.39, 7.42, 4.04, 151, 25.4, 27.6),
-    pitchPaint(group, font, "speed", 21.64, 14.78, 3.56, 161, 28.8, 31),
-    pitchPaint(group, font, "secure", 29.4, 24.45, 3.44, 103, 32.2, 34.2),
+    pitchPaint(group, font, "Rajshahi", -7.21, -23.95, 2.24, 114, 11.4, 14.2),
+    pitchPaint(group, font, "RUET", -1.33, -16.15, 3.23, 119, 15.2, 17.4),
+    pitchPaint(group, font, "PyTorch", 5.42, -7.82, 2.37, 98, 18.6, 20.8),
+    pitchPaint(group, font, "MSc", 12.01, 0.52, 3.6, 83, 22, 24.2),
+    pitchPaint(group, font, "scale", 15.27, 7.22, 3.79, 151, 25.4, 27.6),
+    pitchPaint(group, font, "speed", 21.55, 14.57, 3.11, 161, 28.8, 31),
+    pitchPaint(group, font, "secure", 29.17, 24.41, 2.84, 103, 32.2, 34.2),
     pitchPaint(group, font, "Hong Kong", 36, -15.4, 9, 101, 35.8, 38.2),
-    pitchPaint(group, font, "1 Dec", 10.77, -3.53, 3.1, 38, 43.8, 46.6),
+    pitchPaint(group, font, "1 Dec", 10.64, -3.34, 2.53, 38, 43.8, 46.6),
   ];
   // Nothing here moves except the net, the crowd's shader and the paint.
   group.updateMatrixWorld(true);

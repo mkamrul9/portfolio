@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { steady } from "./files";
 
 /**
  * Player bodies: realistic human meshes built from MakeHuman's public-domain
@@ -72,18 +73,19 @@ export async function loadSquad(base = "/match"): Promise<Squad> {
   const textures = new THREE.TextureLoader();
   const images = new THREE.ImageLoader();
   const picture = async (name: string) => {
-    const map = await textures.loadAsync(`${base}/${name}.webp`);
+    const map = await steady(`${base}/${name}.webp`, (url) => textures.loadAsync(url));
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
     return map;
   };
   const [buffer, shade, trim, skins, hairs] = await Promise.all([
-    fetch(`${base}/squad.bin`).then((r) => {
+    steady(`${base}/squad.bin`, async (url) => {
+      const r = await fetch(url);
       if (!r.ok) throw new Error(`squad.bin: ${r.status}`);
       return r.arrayBuffer();
     }),
-    images.loadAsync(`${base}/kit-shade.webp`),
-    images.loadAsync(`${base}/kit-trim.webp`),
+    steady(`${base}/kit-shade.webp`, (url) => images.loadAsync(url)),
+    steady(`${base}/kit-trim.webp`, (url) => images.loadAsync(url)),
     Promise.all(NAMES.map((n) => picture(`${n}-skin`))),
     Promise.all(NAMES.map((n) => picture(`${n}-hair`))),
   ]);

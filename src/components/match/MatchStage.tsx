@@ -277,7 +277,11 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       try {
         const [{ createStage }] = await Promise.all([
           import("./stage"),
-          document.fonts?.load(`800 40px ${family}`),
+          // The letters on the boards can do without it; the match can't wait.
+          Promise.race([
+            document.fonts?.load(`800 40px ${family}`),
+            new Promise((late) => window.setTimeout(late, 4000)),
+          ]),
         ]);
         if (gone) return;
         const built = await createStage(view, {
