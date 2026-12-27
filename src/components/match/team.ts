@@ -1,6 +1,9 @@
 import {
   CHEST_TIME,
   CUTS,
+  LEFT,
+  RIGHT,
+  type Side,
   DEFENDER_COUNT,
   DUEL_BEAT,
   LANE_STEP,
@@ -49,7 +52,7 @@ import {
   randomStyle,
   type Pose,
 } from "./poses";
-import { LEFT, RIGHT, type Player, type Side } from "./player";
+import type { Player } from "./player";
 
 /** What everyone on the pitch can see this frame. */
 export type Scene = {

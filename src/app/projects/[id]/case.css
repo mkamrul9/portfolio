@@ -35,6 +35,27 @@
   max-width: 48ch;
   font-size: 18px;
 }
+.case-tech {
+  padding-bottom: 120px;
+}
+.case-tech h2 {
+  font-size: clamp(30px, 3.6vw, 54px);
+}
+.case-tech dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px 44px;
+  margin: 34px 0 0;
+}
+.case-tech dt {
+  padding-top: 18px;
+  border-top: 4px solid var(--accent);
+  font: 700 21px/1.25 var(--display);
+}
+.case-tech dd {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
 .case-screen {
   position: relative;
   padding: 88px var(--gutter) 40px;
@@ -126,6 +147,13 @@
   }
   .case-what {
     padding-block: 24px 72px;
+  }
+  .case-tech {
+    padding-bottom: 72px;
+  }
+  .case-tech dl {
+    grid-template-columns: 1fr;
+    margin-top: 24px;
   }
   .case-what > h2 {
     margin-bottom: 30px;

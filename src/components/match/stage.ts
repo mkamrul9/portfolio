@@ -1174,6 +1174,13 @@ export async function createStage(
     },
     /** True once the play has reached this chapter's hold. */
     settled: () => wipeTo === null && head === HOLDS[wanted],
+    /** Where the tape is, and picking it up from somewhere else. */
+    time: () => head,
+    jump(to: number) {
+      head = clamp(to, 0, END);
+      wipeTo = null;
+      cutNow = true;
+    },
     setNight,
     /** From stills to a moving match, once somebody has asked to watch it. */
     wake() {

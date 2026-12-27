@@ -54,6 +54,7 @@ function drawRadar(canvas: HTMLCanvasElement, dots: Dot[], ball: Vec3) {
 export default function MatchStage({ children }: { children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const board = useRef<HTMLCanvasElement>(null);
   const radar = useRef<HTMLCanvasElement>(null);
   const wipe = useRef<HTMLDivElement>(null);
   const minute = useRef<HTMLSpanElement>(null);
@@ -137,16 +138,16 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       auto = false;
       setPlaying(false);
     };
-    const play = () => {
+    const play = (to = chapter === final ? 0 : chapter + 1) => {
       if (auto) return;
       still = false;
       stage?.wake();
       auto = true;
       setPlaying(true);
       restedAt = performance.now();
-      go(chapter === final ? 0 : chapter + 1);
+      go(to);
     };
-    controls.current = { play, pause, next: () => go(chapter + 1) };
+    controls.current = { play: () => play(), pause, next: () => go(chapter + 1) };
     const turnPage = (now: number, settled: boolean) => {
       if (!settled) restedAt = 0;
       else if (!restedAt) restedAt = now;
@@ -212,6 +213,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     const onClick = (event: MouseEvent) => {
       if (within(event, "[data-kickoff]")) {
         event.preventDefault();
+        delete html.dataset.kickoff;
         play();
       } else if (within(event, "[data-shoot]") && event.detail === 0) {
         // Clicks from assistive tech arrive without a press.
@@ -263,6 +265,38 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     story.addEventListener("pointerdown", onDown);
     view.addEventListener("pointermove", onMove);
     measure();
+    // Someone who tapped Kick off before this page was awake gets their match.
+    if ("kickoff" in html.dataset) {
+      delete html.dataset.kickoff;
+      play(1);
+    }
+
+    /** Hands the match to whoever draws it from here on, mid-move if need be. */
+    const take = (next: Stage, from = 0) => {
+      stage?.stop();
+      stage = next;
+      stage.setChapter(chapter);
+      if (!still) stage.wake();
+      if (from > 0) stage.jump(from);
+      measure();
+      // Observing again reports at once whether it's on screen, and starts it.
+      viewWatch.unobserve(view);
+      viewWatch.observe(view);
+    };
+    /* The pen drawing keeps going without the stadium. */
+    let sketch: Stage | null = null;
+    let lost = false;
+    const onLost = () => {
+      lost = true;
+      const from = stage?.time() ?? 0;
+      delete story.dataset.ready;
+      story.dataset.flat = "";
+      if (sketch && stage !== sketch) {
+        sketch.setNight(isNight());
+        take(sketch, from);
+      }
+    };
+    view.addEventListener("webglcontextlost", onLost);
 
     // The words are already on screen; the teams come out when they're ready.
     // The squad's files and the stage's code download together.
@@ -271,9 +305,53 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         as: file.endsWith(".bin") ? "fetch" : "image",
         crossOrigin: "anonymous",
       });
+    const family = `${getComputedStyle(html).getPropertyValue("--font-display").trim()}, Arial, sans-serif`;
+    const show = {
+      font: family,
+      onTick: tick,
+      onWipe: () => {
+        if (still) return;
+        // Covers the screen from 0.26 s to 0.38 s; the cut lands at 0.3 s.
+        wipe.current?.animate(
+          [
+            {
+              transform: "translateX(-105%) skewX(-16deg)",
+              visibility: "visible",
+              easing: "ease-out",
+            },
+            { transform: "translateX(0) skewX(-16deg)", offset: 0.38 },
+            {
+              transform: "translateX(0) skewX(-16deg)",
+              offset: 0.55,
+              easing: "ease-in",
+            },
+            {
+              transform: "translateX(105%) skewX(-16deg)",
+              visibility: "visible",
+            },
+          ],
+          { duration: 690 },
+        );
+      },
+      onResult: (result) => {
+        setScore((s) =>
+          result === "goal"
+            ? { ...s, goals: s.goals + 1 }
+            : { ...s, stops: s.stops + 1 },
+        );
+        setCall({ id: performance.now(), result });
+        window.clearTimeout(callTimer);
+        callTimer = window.setTimeout(() => setCall(null), 2000);
+      },
+    };
+    import("./board")
+      .then(({ createBoard }) => {
+        if (gone) return;
+        sketch = createBoard(board.current!, { ...show, night: isNight(), reduced: still });
+        if (!stage || lost) take(sketch, stage?.time());
+      })
+      .catch((error) => console.warn("The drawing board got lost:", error));
     (async () => {
-      const font = getComputedStyle(html).getPropertyValue("--font-display");
-      const family = `${font.trim()}, Arial, sans-serif`;
       try {
         const [{ createStage }] = await Promise.all([
           import("./stage"),
@@ -285,55 +363,17 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
         ]);
         if (gone) return;
         const built = await createStage(view, {
-          font: family,
+          ...show,
           night: isNight(),
           reduced: still,
-          onTick: tick,
-          onWipe: () => {
-            if (still) return;
-            // Covers the screen from 0.26 s to 0.38 s; the cut lands at 0.3 s.
-            wipe.current?.animate(
-              [
-                {
-                  transform: "translateX(-105%) skewX(-16deg)",
-                  visibility: "visible",
-                  easing: "ease-out",
-                },
-                { transform: "translateX(0) skewX(-16deg)", offset: 0.38 },
-                {
-                  transform: "translateX(0) skewX(-16deg)",
-                  offset: 0.55,
-                  easing: "ease-in",
-                },
-                {
-                  transform: "translateX(105%) skewX(-16deg)",
-                  visibility: "visible",
-                },
-              ],
-              { duration: 690 },
-            );
-          },
-          onResult: (result) => {
-            setScore((s) =>
-              result === "goal"
-                ? { ...s, goals: s.goals + 1 }
-                : { ...s, stops: s.stops + 1 },
-            );
-            setCall({ id: performance.now(), result });
-            window.clearTimeout(callTimer);
-            callTimer = window.setTimeout(() => setCall(null), 2000);
-          },
         });
         if (gone) return built.dispose();
-        stage = built;
-        stage.setChapter(chapter);
-        if (!still) stage.wake();
-        measure();
-        viewWatch.observe(view);
+        if (lost) return;
+        take(built, stage?.time());
         story.dataset.ready = "";
       } catch (error) {
-        // No WebGL: the story still reads over the painted pitch.
-        console.warn("The match couldn't start:", error);
+        // No WebGL: the drawing plays on.
+        console.warn("The stadium couldn't open:", error);
         story.dataset.flat = "";
       }
     })();
@@ -357,7 +397,9 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       story.removeEventListener("pointerdown", onDown);
       view.removeEventListener("pointermove", onMove);
       html.removeAttribute("data-past-match");
+      view.removeEventListener("webglcontextlost", onLost);
       stage?.dispose();
+      sketch?.dispose();
     };
   }, []);
 
@@ -365,6 +407,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
     <div className="match" ref={root}>
       <div className="match-view">
         <div className="match-poster" aria-hidden="true" />
+        <canvas ref={board} className="match-sketch" aria-hidden="true" />
         <canvas ref={canvas} className="match-canvas" aria-hidden="true" />
         <div className="match-shade" aria-hidden="true" />
         <p className="match-loading" aria-hidden="true">

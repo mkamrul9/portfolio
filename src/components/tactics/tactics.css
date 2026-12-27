@@ -110,88 +110,123 @@
   font: 800 0.86em/1.35 var(--display);
 }
 
-/* The dugout: training bibs over the back of a long bench. */
+/* Three dugouts by the touchline. The substitutes' shirts are on their seats. */
 .bench {
   grid-column: 1 / -1;
-  margin-top: 34px;
+  margin-top: 56px;
 }
 .bench h3 {
-  font-size: clamp(24px, 2.4vw, 34px);
+  font-size: clamp(28px, 3vw, 44px);
 }
-.bench ul {
+.dugouts {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  margin: 20px 0 0;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin-top: 26px;
+}
+.dugout {
+  position: relative;
+  padding: 26px 14px 0;
+  border-radius: 34px 34px 8px 8px;
+  background: linear-gradient(#17346f, #0c1f47 58%, #081531);
+  box-shadow: 0 26px 34px -20px #0009;
+  color: #f8f6ec;
+  isolation: isolate;
+  overflow: hidden;
+}
+/* The curved roof, with the floodlights in it. */
+.dugout::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: solid #f4f1e8;
+  border-width: 7px 5px 0;
+  border-radius: inherit;
+  background: linear-gradient(108deg, #fff0 34%, #ffffff24 35% 45%, #fff0 46% 51%, #ffffff14 52% 56%, #fff0 57%);
+  pointer-events: none;
+}
+.dugout h4 {
+  padding-inline: 8px;
+  font: 700 17px/1.2 var(--display);
+}
+.dugout ul {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 18px 0 0;
   padding: 0;
   list-style: none;
 }
-.bench li {
+.dugout li {
   display: grid;
+  grid-template-rows: auto 1fr;
   justify-items: center;
-  align-content: start;
   text-align: center;
 }
-.bench-bib {
+/* A moulded seat: tall back, and a lip to sit on. */
+.seat {
   position: relative;
   display: grid;
   justify-items: center;
-  width: 100%;
+  width: calc(100% - 8px);
+  max-width: 104px;
+  aspect-ratio: 5 / 6;
+  border-radius: 40% 40% 10px 10px / 30% 30% 8px 8px;
+  background: linear-gradient(90deg, #0003, #fff2 22% 70%, #0003), #dfe4ea;
 }
-.bench-bib > span {
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: min(74%, 74px);
-  aspect-ratio: 60 / 66;
-  background: var(--accent);
-  clip-path: polygon(
-    17% 0, 36% 0, 42% 13%, 50% 16%, 58% 13%, 64% 0, 83% 0, 86% 26%, 95% 40%, 95% 100%,
-    5% 100%, 5% 40%, 14% 26%
-  );
-  color: var(--on-accent);
-  font: 800 25px/1 var(--display);
-  padding-top: 16%;
-  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-.bench li:hover .bench-bib > span {
-  transform: translateY(-9px);
-}
-/* The back of the bench, then the seat. */
-.bench-bib::before,
-.bench-bib::after {
+.seat::after {
   content: "";
   position: absolute;
-  inset-inline: 0;
-  height: 9px;
-  background: var(--ink);
+  inset: auto -3px -7px;
+  height: 17%;
+  border-radius: 7px 7px 12px 12px;
+  background: linear-gradient(#fff, #b7c0cc);
+  box-shadow: 0 7px 9px -3px #000b;
 }
-.bench-bib::before {
-  top: 46%;
+.seat-shirt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104%;
+  margin-top: -5%;
+  aspect-ratio: 300 / 327;
+  padding-top: 8%;
+  background: url(/clubs/kit.webp) center / contain no-repeat;
+  font: 800 23px/1 var(--display);
+  transition: transform 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
-.bench-bib::after {
-  bottom: -13px;
-  height: 13px;
+/* Somebody's getting stripped to come on. */
+.dugout li:hover .seat-shirt {
+  transform: translateY(-13%) rotate(-3deg);
 }
-.bench b {
-  margin-top: 25px;
-  padding-inline: 3px;
+.dugout b {
+  align-self: stretch;
+  width: 100%;
+  margin-top: 6px;
+  padding: 13px 3px 15px;
+  background: #050d20;
   font-weight: 700;
   font-size: 15px;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 @media (max-width: 1000px) {
-  .bench ul {
-    grid-template-columns: repeat(6, 1fr);
-    row-gap: 30px;
+  .dugouts {
+    grid-template-columns: 1fr;
+    max-width: 560px;
   }
 }
 @media (max-width: 560px) {
-  .bench ul {
-    grid-template-columns: repeat(4, 1fr);
-    row-gap: 26px;
+  .bench {
+    margin-top: 40px;
   }
-  .bench b {
+  .dugout {
+    padding-inline: 10px;
+  }
+  .dugout b {
     font-size: 14px;
+  }
+  .seat-shirt {
+    font-size: 20px;
   }
 }
 

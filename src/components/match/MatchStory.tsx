@@ -115,10 +115,11 @@ export default function MatchStory() {
       </Chapter>
 
       <Chapter index={5} when="Right now">
-        <h2>Back in class for an MSc</h2>
+        <h2>An MSc, on Saturdays</h2>
         <p>
-          I’m doing my Master’s in Computer Science &amp; Engineering while I
-          work. Some gaps you can only go straight through.
+          I’m taking a part-time Master’s in Computer Science &amp;
+          Engineering. Classes are only on Saturdays, so the rest of the week is
+          for building.
         </p>
       </Chapter>
 
@@ -150,15 +151,16 @@ export default function MatchStory() {
         <h2>The long ball to Hong Kong</h2>
         <p>
           My first club was Sugarclass, an education technology company on the
-          far side of the pitch. I played as a Junior Software Engineer.
+          far side of the pitch. I played as a Software Engineer Intern.
         </p>
       </Chapter>
 
       <Chapter index={10} when="Since 1 December 2026">
         <h2>Now I’m learning to defend</h2>
         <p>
-          I joined Hoplon InfoSec, a cybersecurity company, as an intern. You
-          can attack all you like. Someone still has to win the ball back.
+          I joined Hoplon InfoSec, a cybersecurity company, as a Software
+          Engineer Intern. You can attack all you like. Someone still has to win
+          the ball back.
         </p>
       </Chapter>
 

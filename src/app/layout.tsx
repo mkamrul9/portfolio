@@ -3,7 +3,7 @@ import { DM_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import Wipe from "@/components/Wipe";
-import { themeScript } from "@/lib/theme";
+import { kickoffScript, themeScript } from "@/lib/theme";
 
 const display = localFont({
   src: "./fonts/archivo.woff2",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | Kamrul Islam",
   },
   description:
-    "Kamrul Islam, software engineer, RUET ECE graduate and intern at Hoplon InfoSec. A career told as one football move, from kick-off to goal.",
+    "Kamrul Islam, software engineer, RUET ECE graduate and software engineer intern at Hoplon InfoSec. A career told as one football move, from kick-off to goal.",
   openGraph: {
     title: "Kamrul Islam — Software Engineer",
     description:
@@ -50,7 +50,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: `${themeScript};${kickoffScript}` }} />
       </head>
       <body>
         <a href="#main-content" className="skip-link">

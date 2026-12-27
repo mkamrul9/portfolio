@@ -11,7 +11,7 @@ export type Role = {
 export const experiences: Role[] = [
   {
     company: "Hoplon InfoSec",
-    role: "Intern",
+    role: "Software Engineer Intern",
     type: "Cybersecurity",
     period: "Dec 2026 — Present",
     description:
@@ -20,7 +20,7 @@ export const experiences: Role[] = [
   },
   {
     company: "Sugarclass",
-    role: "Junior Software Engineer",
+    role: "Software Engineer Intern",
     type: "Hong Kong · EdTech",
     period: "Aug 2026 — Nov 2026",
     description:

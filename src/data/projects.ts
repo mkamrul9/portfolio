@@ -17,6 +17,8 @@ export type Project = {
   role: string;
   /** What only this one does: the titles go on its advert. */
   features: { title: string; detail: string }[];
+  /** The engineering underneath, for whoever is hiring. Never the same twice. */
+  tech: { name: string; detail: string }[];
   challenges: string;
   futurePlans: string;
 };
@@ -73,6 +75,23 @@ export const projectData: Project[] = [
           "Students post dated milestones with pictures, so sponsors see what their money did instead of asking.",
       },
     ],
+    tech: [
+      {
+        name: "Signed Stripe webhooks",
+        detail:
+          "The backend checks Stripe’s signature on the raw request before it touches a donation.",
+      },
+      {
+        name: "Streaming LLM assistant",
+        detail:
+          "PandaBot answers questions about the site with Google’s Gemini, and the reply appears as it is written.",
+      },
+      {
+        name: "Database transactions",
+        detail:
+          "Stock is checked and claimed in a single PostgreSQL transaction, so it can’t be oversold.",
+      },
+    ],
     challenges:
       "Coordinating secure socket connections with payment processing. The engineering challenge was keeping funding updates timely while handling Stripe webhook events safely on the backend.",
     futurePlans:
@@ -112,6 +131,23 @@ export const projectData: Project[] = [
         title: "Lasso, frames and a fading laser pointer",
         detail:
           "Circle a messy group to select it, frame it, then present from the same board with a pointer that leaves a tail.",
+      },
+    ],
+    tech: [
+      {
+        name: "Vision AI",
+        detail:
+          "A picture of a rough sketch goes to a multimodal model, which sends back shapes as data that can be dropped on the board.",
+      },
+      {
+        name: "Redis pub/sub",
+        detail:
+          "A change on one server reaches everybody on that board, even if they’re connected to another.",
+      },
+      {
+        name: "Conflict-safe autosave",
+        detail:
+          "Every save names the revision it started from. An out-of-date one is refused, so it can’t overwrite newer work.",
       },
     ],
     challenges:
@@ -163,6 +199,23 @@ export const projectData: Project[] = [
           "Received files can live in a folder you choose, locked with your passphrase, outside the browser’s own storage.",
       },
     ],
+    tech: [
+      {
+        name: "WebRTC data channels",
+        detail:
+          "Files go from browser to browser. The server only introduces the two devices.",
+      },
+      {
+        name: "AES-GCM encryption",
+        detail:
+          "The key is made from your passphrase with PBKDF2, in the browser, and never leaves it.",
+      },
+      {
+        name: "Backpressure",
+        detail:
+          "Sending slows down when the receiver falls behind, so a huge folder doesn’t fill up the memory.",
+      },
+    ],
     challenges:
       "A browser tab can close, a phone can lock, and Wi-Fi drops. The hard part was picking up a half-sent folder safely: proving the saved part still matches the original before sending a single new byte.",
     futurePlans:
@@ -212,6 +265,23 @@ export const projectData: Project[] = [
           "One table decides who may move a card to done, change a priority or invite people, and every action checks it.",
       },
     ],
+    tech: [
+      {
+        name: "WebSocket updates",
+        detail:
+          "A moved card appears on every open board without a refresh.",
+      },
+      {
+        name: "Optimistic drag and drop",
+        detail:
+          "The card lands at once on your screen while the server is still checking the move.",
+      },
+      {
+        name: "Sliding-window rate limits",
+        detail:
+          "Requests are counted in Redis over a moving window, so one user can’t flood the app.",
+      },
+    ],
     challenges:
       "Keeping optimistic updates consistent when multiple people edit a board. I focused on reconciling server events without duplicate updates or jarring changes in the interface.",
     futurePlans:
@@ -253,6 +323,23 @@ export const projectData: Project[] = [
           "It finds a free port, prints the address and shows a code to scan. Nothing to install on the phone.",
       },
     ],
+    tech: [
+      {
+        name: "HTTP range requests",
+        detail:
+          "The server answers with exactly the bytes a video player asks for.",
+      },
+      {
+        name: "Node.js streams",
+        detail:
+          "Files are piped from the disk to the network, so a 10 GB film never sits in memory.",
+      },
+      {
+        name: "Port discovery",
+        detail:
+          "If a port is taken, it tries the next one and prints the address that works.",
+      },
+    ],
     challenges:
       "Building file transfer and media streaming directly on Node.js primitives. Handling byte ranges and stream I/O made the relationship between HTTP and the filesystem tangible.",
     futurePlans:
@@ -289,6 +376,23 @@ export const projectData: Project[] = [
         title: "Puts two repositories head to head",
         detail:
           "The compare command lines up commits, contributors and worst hotspots. Reports also come as JSON, CSV or Markdown.",
+      },
+    ],
+    tech: [
+      {
+        name: "GitHub REST API",
+        detail:
+          "It follows GitHub’s page links through up to 500 commits of history.",
+      },
+      {
+        name: "Batched requests with retries",
+        detail:
+          "Calls go out in small groups, and a failed one is tried again.",
+      },
+      {
+        name: "Bus-factor scoring",
+        detail:
+          "Churn is divided by the number of authors, then scaled so files can be compared.",
       },
     ],
     challenges:
@@ -331,6 +435,23 @@ export const projectData: Project[] = [
         title: "Your fingerprint to delete",
         detail:
           "A recording can’t be redone, so deleting one asks for a face, a finger or your PIN.",
+      },
+    ],
+    tech: [
+      {
+        name: "Skia GPU waveform",
+        detail:
+          "The live waveform is painted by the graphics chip, so it stays smooth while recording.",
+      },
+      {
+        name: "Native gestures",
+        detail:
+          "The double-tap is caught by the phone’s own gesture system, not by a button.",
+      },
+      {
+        name: "Durable file storage",
+        detail:
+          "Recordings are moved out of the temporary folder, which the phone may empty at any time.",
       },
     ],
     challenges:

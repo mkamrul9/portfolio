@@ -163,6 +163,16 @@
   border-radius: 50%;
   background: var(--light);
 }
+/* The engineering, for whoever is hiring */
+.ad-tech {
+  margin-top: 18px;
+  max-width: 50ch;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.ad-tech b {
+  color: var(--light);
+}
 /* A case study opens with less to say, so it says it louder. */
 .ad-hero .ad-slogan {
   font-size: clamp(44px, 5.4cqw, 82px);
@@ -206,7 +216,7 @@
   color: var(--on-light);
 }
 /* Words rise into place one after the other. */
-:is(.ad-name, .ad-line, .ad-only, .ad-links),
+:is(.ad-name, .ad-line, .ad-only, .ad-tech, .ad-links),
 .ad-slogan > span > span {
   opacity: 0;
   transform: translateY(18px);
@@ -218,7 +228,7 @@
   opacity: 1;
   transform: translateY(112%);
 }
-.ad[data-on] :is(.ad-name, .ad-line, .ad-only, .ad-links),
+.ad[data-on] :is(.ad-name, .ad-line, .ad-only, .ad-tech, .ad-links),
 .ad[data-on] .ad-slogan > span > span {
   opacity: 1;
   transform: none;
@@ -496,7 +506,7 @@
 .ad-hero .piece-in {
   animation: ad-arrive 1.05s cubic-bezier(0.2, 1.12, 0.3, 1) calc(var(--i) * 75ms + 0.2s) backwards;
 }
-.ad-hero :is(.ad-name, .ad-line, .ad-only, .ad-links) {
+.ad-hero :is(.ad-name, .ad-line, .ad-only, .ad-tech, .ad-links) {
   animation: ad-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s backwards;
 }
 .ad-hero .ad-slogan > span > span {
@@ -559,7 +569,7 @@
 @container (max-width: 800px) {
   .ad-art,
   .ad-hero .ad-art {
-    --tall: clamp(210px, 100cqh - 470px, 98cqw);
+    --tall: clamp(200px, 100cqh - 522px, 98cqw);
     right: calc(50% - var(--tall) * 0.48);
     top: 6px;
     bottom: auto;
@@ -591,6 +601,10 @@
   .ad-only {
     gap: 5px;
     margin-top: 12px;
+  }
+  .ad-tech {
+    margin-top: 10px;
+    font-size: 14.5px;
   }
   .ad-only li {
     padding-left: 19px;
@@ -691,7 +705,7 @@
   .ads .ad-copy {
     visibility: visible;
   }
-  .ad :is(.piece-in, .ad-name, .ad-line, .ad-links, .ad-only, .sound),
+  .ad :is(.piece-in, .ad-name, .ad-line, .ad-links, .ad-only, .ad-tech, .sound),
   .ad .ad-slogan > span > span {
     opacity: 1;
     transform: none;
@@ -718,5 +732,9 @@
   }
   .ad-line {
     font-size: 15px;
+  }
+  /* No room on the poster: it's in the case study. */
+  .ad-tech {
+    display: none;
   }
 }

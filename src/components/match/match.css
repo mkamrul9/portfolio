@@ -11,8 +11,8 @@
   height: 100svh;
   overflow: hidden;
 }
-/* The kick-off as a photograph: there at once, and there for good on a machine
-   that can't draw the match itself. */
+/* The kick-off as a photograph, there at once. After the first tap a drawn
+   match takes over, until the stadium has loaded. */
 .match-poster {
   position: absolute;
   inset: 0;
@@ -29,6 +29,15 @@
   :root[data-theme="dark"] .match-poster {
     background-image: url(/match/tall-night.webp);
   }
+}
+.match-sketch {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 .match-canvas {
   position: absolute;

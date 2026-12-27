@@ -12,7 +12,7 @@ it("shows the requested experience and omits the removed roles", () => {
   expect(
     screen.getByRole("heading", { name: "Sugarclass" }),
   ).toBeInTheDocument();
-  expect(screen.getByText("Junior Software Engineer")).toBeInTheDocument();
+  expect(screen.getAllByText("Software Engineer Intern")).toHaveLength(2);
   expect(screen.getByText("Aug 2026 — Nov 2026")).toBeInTheDocument();
   expect(screen.queryByText("Aug 2026 — Present")).not.toBeInTheDocument();
   // Open source is a line of text, not a club.
@@ -32,7 +32,7 @@ it("puts TypeScript in the first eleven, and everyone else on the bench", () => 
   expect(eleven).toContain("TypeScriptC");
   for (const name of ["Python", "FastAPI", "NestJS", "RabbitMQ", "Agentic AI", "LLMs and RAG"])
     expect(eleven).toContain(name);
-  expect(names(".bench b").some((name) => eleven.includes(name))).toBe(false);
+  expect(names(".dugout b").some((name) => eleven.includes(name))).toBe(false);
 });
 
 it("gives every project three things of its own and a link to its code", () => {
@@ -41,6 +41,8 @@ it("gives every project three things of its own and a link to its code", () => {
   );
   expect(titles).toHaveLength(projectData.length * 3);
   expect(new Set(titles).size).toBe(titles.length);
+  const tech = projectData.flatMap((project) => project.tech.map(({ name }) => name));
+  expect(new Set(tech).size).toBe(projectData.length * 3);
   expect(projectData.every((project) => project.githubLink)).toBe(true);
   expect(JSON.stringify(projectData)).not.toMatch(/SkillBridge/i);
 });

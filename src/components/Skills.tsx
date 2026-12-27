@@ -18,19 +18,10 @@ const eleven = [
 ];
 const CAPTAIN = 10;
 /** Good players all of them, one shout away from coming on. */
-const bench = [
-  "Docker",
-  "Redis",
-  "Prisma",
-  "Express",
-  "Socket.IO",
-  "React Native",
-  "PyTorch",
-  "Tailwind CSS",
-  "Stripe",
-  "Git",
-  "Linux",
-  "C++",
+const dugouts = [
+  { title: "Behind the server", names: ["Redis", "Prisma", "Express", "Socket.IO"] },
+  { title: "On the screen", names: ["Tailwind CSS", "React Native", "TanStack Query", "Stripe"] },
+  { title: "Down in the engine", names: ["Docker", "Linux", "PyTorch", "C++"] },
 ];
 /** The move: from the goalkeeper to the screen, and in. */
 const move = [
@@ -183,16 +174,23 @@ export default function Skills() {
       </div>
       <div className="bench">
         <h3>On the bench</h3>
-        <ul>
-          {bench.map((name, i) => (
-            <li key={name}>
-              <span className="bench-bib" aria-hidden="true">
-                <span>{i + 12}</span>
-              </span>
-              <b>{name}</b>
-            </li>
+        <div className="dugouts">
+          {dugouts.map(({ title, names }, row) => (
+            <section key={title} className="dugout">
+              <h4>{title}</h4>
+              <ul>
+                {names.map((name, i) => (
+                  <li key={name}>
+                    <span className="seat" aria-hidden="true">
+                      <span className="seat-shirt">{row * 4 + i + 12}</span>
+                    </span>
+                    <b>{name}</b>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </div>
     </div>
   );

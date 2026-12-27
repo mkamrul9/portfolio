@@ -122,6 +122,12 @@ export default function Ad({
             ))}
           </ul>
         )}
+        {!hero && (
+          <p className="ad-tech">
+            <b>Under the hood:</b>{" "}
+            {project.tech.map(({ name }) => name).join(", ")}
+          </p>
+        )}
         <div className="ad-links">{children}</div>
       </div>
     </article>

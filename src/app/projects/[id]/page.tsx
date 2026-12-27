@@ -69,6 +69,17 @@ export default async function ProjectDetailsPage({ params }: Props) {
               </div>
             ))}
           </section>
+        <section className="case-tech wrap">
+          <h2>Under the hood</h2>
+          <dl>
+            {project.tech.map(({ name, detail }) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
         </div>
 
         {project.image && (

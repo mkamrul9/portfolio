@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { clamp, lerp, smooth, wrapAngle } from "./tape";
+import { LEFT, RIGHT, clamp, lerp, smooth, wrapAngle, type Side } from "./tape";
 import { GAITS, pureGait, rest, type Pose } from "./poses";
 import type { Model } from "./squad";
 
@@ -97,9 +97,7 @@ const LEGS = [
   [B.ThighL, B.ShinL, B.FootL, B.ToeL],
   [B.ThighR, B.ShinR, B.FootR, B.ToeR],
 ] as const;
-export const LEFT = 0;
-export const RIGHT = 1;
-export type Side = typeof LEFT | typeof RIGHT;
+export { LEFT, RIGHT, type Side };
 
 /** A foot on the grass stays where it was put until it's time to lift it. */
 type Footing = {

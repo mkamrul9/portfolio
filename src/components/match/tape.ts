@@ -8,6 +8,9 @@
  * x runs goal to goal (-52.5…52.5, attacking +x), z touchline to touchline.
  */
 export type Vec2 = [x: number, z: number];
+export const LEFT = 0;
+export const RIGHT = 1;
+export type Side = typeof LEFT | typeof RIGHT;
 export type Vec3 = [x: number, y: number, z: number];
 
 export const CHAPTER_COUNT = 12;
