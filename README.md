@@ -11,7 +11,7 @@ npm run dev
 
 The homepage tells the career story as one football move. Scrolling plays the match (rendered with three.js), and the visitor takes the final penalty. With reduced motion it shows one still per chapter; without WebGL the words sit on a plain pitch. The theme switch turns a day game into a night game.
 
-After the match comes the commercial break: each project has its own advert on a turning billboard, built from pieces of the real product. The six case studies, the notes, and the writing desk share the same visual system. The homepage is server-rendered; navigation, theme selection, and email-copy feedback are small client components. Archivo and DM Sans are bundled locally with their SIL Open Font Licenses.
+After the match comes the commercial break: each project has its own advert on a turning billboard, built from pieces of the real product. The six case studies, the notes, and the writing desk share the same visual system. The homepage is server-rendered; navigation, theme selection, and email-copy feedback are small client components. Archivo is bundled with its SIL Open Font License; DM Sans is fetched from Google Fonts at build time and served from the site itself.
 
 The theme follows the system preference until a visitor chooses light or dark. That choice is saved locally and applied before the next page paints. Both modes support the same content and controls.
 

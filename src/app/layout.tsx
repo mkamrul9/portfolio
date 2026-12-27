@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DM_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import Wipe from "@/components/Wipe";
@@ -11,11 +12,11 @@ const display = localFont({
   weight: "100 900",
   declarations: [{ prop: "font-stretch", value: "62% 125%" }],
 });
-const body = localFont({
-  src: "./fonts/dm-sans.woff2",
+const body = DM_Sans({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
   variable: "--font-body",
   display: "swap",
-  weight: "400 700",
 });
 export const metadata: Metadata = {
   title: {

@@ -171,13 +171,13 @@
   padding-bottom: 36px;
 }
 .desk-preview .note-head .note-title {
-  padding-top: 130px;
+  padding-top: 190px;
   font-size: clamp(34px, 9cqw, 70px);
 }
 .desk-preview .note-head .note-play {
   position: absolute;
   right: -40px;
-  width: 62%;
+  width: 46%;
   margin: 0;
 }
 .desk-preview .article {

@@ -77,10 +77,17 @@ export default function Wipe() {
   useEffect(() => {
     if (!covered.current) return;
     window.dispatchEvent(new Event("wipe-arrived"));
+    // A link to a part of the page: be there before the curtain lifts.
+    const goToPart = () => {
+      const part = location.hash && document.getElementById(location.hash.slice(1));
+      if (part) part.scrollIntoView({ behavior: "instant", block: "start" });
+    };
+    goToPart();
     const pictures = [
       ...document.querySelectorAll<HTMLImageElement>('main img[loading="eager"]'),
     ].map((picture) => picture.decode().catch(() => {}));
     Promise.race([Promise.all([pause(140), ...pictures]), pause(1100)]).then(async () => {
+      goToPart();
       document.documentElement.removeAttribute("data-curtain");
       if (curtain.current) await sweep(curtain.current, "up");
       covered.current = false;
