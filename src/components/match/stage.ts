@@ -39,7 +39,7 @@ import {
   rest,
   type Pose,
 } from "./poses";
-import { Player } from "./player";
+import { Player, blob } from "./player";
 import { kitTexture, loadSquad, type KitDesign, type ModelName } from "./squad";
 import { Agent, BLUES, REDS, alone } from "./team";
 import {
@@ -265,7 +265,15 @@ export async function createStage(
     new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 }),
   );
   ball.castShadow = true;
-  scene.add(ball);
+  const ballPatch = blob(0.17);
+  scene.add(ball, ballPatch);
+
+  /** Painted shadows under everyone instead of live ones. */
+  function paintShadows() {
+    sun.castShadow = false;
+    ballPatch.visible = true;
+    for (const p of people) p.shade(true);
+  }
 
   /* A marker over the player you're following, as in any football game. */
   const marker = new THREE.Mesh(
@@ -630,7 +638,8 @@ export async function createStage(
     const s = shot.time;
     const u = clamp(s / RUN_UP);
     const along = 0.45 * u * u * (3 - 2 * u) + 0.55 * u ** 1.5;
-    const to = [PENALTY_SPOT[0] - 0.4, 0.2];
+    // Standing foot beside the ball, right foot through it.
+    const to = [PENALTY_SPOT[0] - 0.4, -0.16];
     const dir = [to[0] - PENALTY_MARK[0], to[1] - PENALTY_MARK[1]];
     const run = Math.hypot(dir[0], dir[1]);
     const past = 0.8 * smooth(0, 0.6, s - RUN_UP);
@@ -764,11 +773,25 @@ export async function createStage(
     const crowdStep = Math.min(0.1, Math.max(dt, Math.abs(t - from)));
     const empty = alone(t);
     const runner = heroAt(t);
+    const cam = cameraAt(t);
+    const lensAt: [number, number] = cutNow
+      ? [cam.position[0], cam.position[2]]
+      : [camera.position.x, camera.position.z];
     lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(lens);
     for (const { agent } of agents) {
       if (empty) agent.player.root.visible = false;
-      else agent.update(t, crowdStep, clock, b, runner, cutNow, cutNow ? () => true : sees);
+      else
+        agent.update(
+          t,
+          crowdStep,
+          clock,
+          b,
+          runner,
+          cutNow,
+          cutNow ? () => true : sees,
+          lensAt,
+        );
     }
 
     poseHero(t);
@@ -776,6 +799,7 @@ export async function createStage(
     poseTaker();
     const live = shot?.live ? shot.ball : b;
     ball.position.set(live[0], live[1], live[2]);
+    ballPatch.position.set(live[0], 0.025, live[2]);
     axis.copy(ball.position).sub(lastBall);
     const rolled = Math.hypot(axis.x, axis.z);
     if (!cutNow && rolled > 1e-5 && rolled < 2) {
@@ -809,7 +833,6 @@ export async function createStage(
     canvas.style.cursor = reticle.visible ? "crosshair" : "";
 
     /* Camera */
-    const cam = cameraAt(t);
     goalEye.set(...cam.position);
     goalLook.set(...cam.target);
     if (cutNow) {
@@ -866,11 +889,14 @@ export async function createStage(
     { x: hero.root.position.x, z: hero.root.position.z, team: "hero" },
   ];
 
-  /* Slow machines get fewer pixels, then no shadows, instead of a slideshow. */
+  /*
+   * Slow machines lose the live shadows first, then some sharpness: never so
+   * much that the picture turns to mush.
+   */
   let quality = 1;
   let spent = 0;
   let sampled = 0;
-  let before = 0;
+  let settling = 90;
   let tuned = false;
   function applyQuality() {
     const cap = Math.min(window.devicePixelRatio, modest ? 1.35 : 1.6);
@@ -880,23 +906,19 @@ export async function createStage(
   function adapt(elapsed: number) {
     // Long gaps are a hidden tab, not a slow one.
     if (tuned || elapsed > 400) return;
+    // Nor are the first moments, while the page itself is still loading.
+    if (settling-- > 0) return;
     spent += elapsed;
     if (++sampled < 45) return;
     const mean = spent / sampled;
     spent = sampled = 0;
-    if (before && mean > before * 0.93) {
-      // Fewer pixels didn't help, so pixels weren't the problem.
-      quality /= 0.8;
-      sun.castShadow = false;
-      tuned = true;
-    } else if (mean > 21) {
-      before = mean;
-      quality *= 0.8;
-      tuned = quality < 0.45;
-    } else {
-      before = 0;
+    if (mean < 21) return;
+    if (sun.castShadow) {
+      paintShadows();
       return;
     }
+    quality = Math.max(0.62, quality * 0.8);
+    tuned = quality === 0.62;
     applyQuality();
   }
 
@@ -906,7 +928,8 @@ export async function createStage(
     const elapsed = now - last;
     last = now;
     adapt(elapsed);
-    render(Math.min(0.05, Math.max(0, elapsed / 1000)));
+    // Down to 10 frames a second the match still runs at match speed.
+    render(Math.min(0.1, Math.max(0, elapsed / 1000)));
   }
 
   function resize() {
@@ -920,6 +943,15 @@ export async function createStage(
     camera.aspect = width / height;
     camera.fov = portrait ? 46 : 32;
     camera.updateProjectionMatrix();
+  }
+
+  // No graphics card at all (it's switched off, or a virtual machine): start light.
+  const gl = renderer.getContext();
+  const chip = gl.getExtension("WEBGL_debug_renderer_info");
+  const card = chip ? String(gl.getParameter(chip.UNMASKED_RENDERER_WEBGL)) : "";
+  if (/swiftshader|llvmpipe|basic render|software/i.test(card)) {
+    quality = 0.8;
+    paintShadows();
   }
 
   /* Everything reaches the GPU now, so nothing hitches when it first appears. */

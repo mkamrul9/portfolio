@@ -57,6 +57,17 @@ describe("the match tape", () => {
     const [x, , z] = ballAt(END);
     expect([x, z]).toEqual(PENALTY_SPOT);
   });
+
+  it("shows the taker waiting for the penalty, clear of the words", () => {
+    const { position, target } = cameraAt(END);
+    const [x, z] = heroAt(END);
+    const ahead = Math.atan2(target[2] - position[2], target[0] - position[0]);
+    const him = Math.atan2(z - position[2], x - position[0]);
+    const degrees = ((him - ahead) * 180) / Math.PI;
+    // Half the picture is about 25 degrees wide on a laptop.
+    expect(degrees).toBeLessThan(-3);
+    expect(degrees).toBeGreaterThan(-14);
+  });
 });
 
 describe("the penalty", () => {

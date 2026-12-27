@@ -54,6 +54,28 @@ type Slot = (bx: number, bz: number, t: number) => Vec2;
 
 const TOP_SPEED = 8;
 const ACCELERATION = 9;
+/** No one without a part in the play comes this close to the runner. */
+const ROOM = 3.4;
+
+/**
+ * Steps out of the camera's way: anyone between the lens and the runner moves
+ * sideways until he no longer covers him.
+ */
+function clearView(x: number, z: number, eye: Vec2, hero: Vec2): Vec2 | null {
+  const lx = hero[0] - eye[0];
+  const lz = hero[1] - eye[1];
+  const length = Math.hypot(lx, lz) || 1;
+  const ux = lx / length;
+  const uz = lz / length;
+  const depth = (x - eye[0]) * ux + (z - eye[1]) * uz;
+  if (depth < -1.5 || depth > length + 0.4) return null;
+  const side = (x - eye[0]) * -uz + (z - eye[1]) * ux;
+  // The nearer the lens, the more of the picture he fills.
+  const room = Math.max(1.7, 3.6 - Math.max(0, depth) * 0.25);
+  if (Math.abs(side) >= room) return null;
+  const by = (side < 0 ? -room : room) - side;
+  return [x - uz * by, z + ux * by];
+}
 
 export class Agent {
   x = 0;
@@ -78,7 +100,9 @@ export class Agent {
     hero: Vec2,
     settle: boolean,
     sees: (x: number, z: number) => boolean,
+    eye: Vec2,
   ) {
+    let hurry = false;
     const job = this.jobs.find((j) => t >= j.from && t < j.to);
     let [tx, tz] = job ? job.at(t) : this.slot(ball[0], ball[2], t);
     if (!job) {
@@ -86,10 +110,15 @@ export class Agent {
       const ox = tx - hero[0];
       const oz = tz - hero[1];
       const gap = Math.hypot(ox, oz);
-      if (gap < 3.4) {
-        tx = hero[0] + (gap > 0.1 ? ox / gap : 1) * 3.4;
-        tz = hero[1] + (gap > 0.1 ? oz / gap : 0) * 3.4;
+      if (gap < ROOM) {
+        tx = hero[0] + (gap > 0.1 ? ox / gap : 1) * ROOM;
+        tz = hero[1] + (gap > 0.1 ? oz / gap : 0) * ROOM;
       }
+      const clear = clearView(tx, tz, eye, hero);
+      if (clear) [tx, tz] = clear;
+      hurry =
+        Math.hypot(this.x - hero[0], this.z - hero[1]) < ROOM - 0.6 ||
+        !!clearView(this.x, this.z, eye, hero);
     }
     const dx = tx - this.x;
     const dz = tz - this.z;
@@ -106,7 +135,7 @@ export class Agent {
       this.z = tz;
     } else {
       const lazy = job ? 0.02 : 0.45;
-      const want = away < lazy ? 0 : Math.min(TOP_SPEED, away * (job ? 2.4 : 1.1));
+      const want = away < lazy ? 0 : Math.min(TOP_SPEED, away * (job || hurry ? 2.4 : 1.1));
       const ax = (away ? dx / away : 0) * want - this.vx;
       const az = (away ? dz / away : 0) * want - this.vz;
       const step = Math.min(1, (ACCELERATION * dt) / (Math.hypot(ax, az) || 1));
@@ -125,7 +154,9 @@ export class Agent {
     const forward =
       this.vx * Math.sin(this.heading) + this.vz * Math.cos(this.heading);
     this.phase += phaseStep(forward < -0.2 ? -speed : speed, dt);
-    this.player.root.visible = sees(this.x, this.z);
+    // A body right in front of the lens would black out the picture.
+    this.player.root.visible =
+      sees(this.x, this.z) && Math.hypot(this.x - eye[0], this.z - eye[1]) > 2.4;
     if (!this.player.root.visible) return;
 
     const pose = move(this.phase, speed);

@@ -194,7 +194,8 @@ matchKeys.push(
   [51.4, 42.3, 1.45],
 );
 const matchTrack = track(matchKeys);
-export const PENALTY_MARK: Vec2 = [37.9, 1.9];
+/** A right-footer waits behind the ball and to its left. */
+export const PENALTY_MARK: Vec2 = [38.5, -1.35];
 
 export function heroAt(t: number): Vec2 {
   if (t < CUTS[0]) return kickoffTrack(t) as Vec2;
@@ -510,7 +511,7 @@ const cameraShots = [
     [51.9, 172, 10, 10, 0.8, 0.7],
   ]),
 ];
-const PENALTY_CAMERA = [180, 9, 9.2, 1.25, 0];
+const PENALTY_CAMERA = [180, 8.5, 12, 1.25, 0];
 
 export function cameraAt(t: number) {
   const shot = CUTS.filter((cut) => t >= cut).length;

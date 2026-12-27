@@ -35,6 +35,31 @@ class FlatSkeleton extends THREE.Skeleton {
   }
 }
 
+/** A soft dark patch on the grass, for machines that can't afford live shadows. */
+export function blob(radius: number) {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext("2d");
+  if (g) {
+    const r = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    r.addColorStop(0, "#04140899");
+    r.addColorStop(0.45, "#04140866");
+    r.addColorStop(1, "#04140800");
+    g.fillStyle = r;
+    g.fillRect(0, 0, size, size);
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(radius * 2, radius * 2).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+  );
+  mesh.position.y = 0.02;
+  mesh.visible = false;
+  return mesh;
+}
+
 const DOWN = new THREE.Vector3(0, -1, 0);
 const HINGE = new THREE.Vector3(-1, 0, 0);
 
@@ -80,6 +105,7 @@ export class Player {
   private skeleton: FlatSkeleton;
   private fit: Fit;
   private gloves: THREE.Mesh[] = [];
+  private patch = blob(0.62);
   private lowL = 0;
   private lowR = 0;
 
@@ -131,6 +157,7 @@ export class Player {
         this.root.add(glove);
       }
     }
+    this.root.add(this.patch);
     this.fit = fits.get(model) ?? this.measure();
     this.apply(rest());
   }
@@ -185,6 +212,11 @@ export class Player {
     });
     fits.set(this.model, fit);
     return fit;
+  }
+
+  /** Swaps his live shadow for a painted one. */
+  shade(painted: boolean) {
+    this.patch.visible = painted;
   }
 
   place(x: number, z: number, heading: number) {
