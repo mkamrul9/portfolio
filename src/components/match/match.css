@@ -321,9 +321,37 @@
   outline-offset: -4px;
 }
 /* The play has finished: the button for the next one lights up. */
-.match[data-settled] .match-next {
+.match[data-settled] .match-next,
+.is-last .match-next {
   background: var(--accent);
   color: var(--on-accent);
+}
+/* The last play: from here the only way is down the page. */
+.is-last .match-play {
+  display: none;
+}
+.match-board.is-last .match-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: auto;
+  padding-inline: 18px;
+  border-left: 0;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.is-last .match-next svg {
+  stroke-width: 3;
+  animation: this-way 0.7s cubic-bezier(0.4, 0, 0.6, 1) infinite alternate;
+}
+@keyframes this-way {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: translateY(4px);
+  }
 }
 
 .match-call {
@@ -456,6 +484,10 @@
   .match-next {
     width: 52px;
   }
+  .match-board.is-last .match-next {
+    flex: 1;
+    padding-inline: 10px;
+  }
   .match-call {
     left: 50%;
     top: 20%;
@@ -468,6 +500,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .match-call,
+  .is-last .match-next svg,
   .match-loading {
     animation: none;
   }

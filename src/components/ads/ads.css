@@ -2,6 +2,14 @@
 .ads {
   position: relative;
 }
+.ads::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: var(--touchline);
+  border-top: 3px solid var(--chalk);
+  pointer-events: none;
+}
 .ads-head {
   display: flex;
   align-items: end;
@@ -321,6 +329,29 @@
   transform: scaleX(var(--along));
 }
 
+/* Seven adverts is a long break. Where every skip button is, above the bar. */
+.ads-skip {
+  position: absolute;
+  z-index: 4;
+  right: max(var(--gutter), (100cqw - var(--wide)) / 2);
+  bottom: 78px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  padding-inline: 18px;
+  background: #0a0d0bd9;
+  color: #fff;
+  border: 2px solid #ffffff80;
+  font-weight: 700;
+  font-size: 16px;
+  transition: background 0.2s, border-color 0.2s;
+}
+.ads-skip:hover {
+  background: #0a0d0b;
+  border-color: #fff;
+}
+
 /* ---------- Small life in each advert ---------- */
 
 .ad:not([data-on]) .ad-art *,
@@ -627,6 +658,14 @@
   .ads .ad-links :is(a[target], a[href^="/projects"]) > svg:last-child {
     display: none;
   }
+  .ads-skip {
+    right: 12px;
+    top: 12px;
+    bottom: auto;
+    height: 42px;
+    padding-inline: 13px;
+    font-size: 15px;
+  }
   .ads-strip button {
     flex: 0 1 28px;
     padding: 0 7px;
@@ -691,6 +730,11 @@
   .ads-strip,
   .ads-slats {
     display: none;
+  }
+  .ads-skip {
+    right: 12px;
+    top: 12px;
+    bottom: auto;
   }
   .ads .ad {
     position: relative;

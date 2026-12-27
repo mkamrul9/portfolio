@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { SkipForward } from "lucide-react";
 import { followPointer } from "./drift";
 
 type Tab = { name: string; light: string; ink: string; plate: string };
@@ -197,6 +198,9 @@ export default function Billboard({
             </button>
           ))}
         </div>
+        <a className="ads-skip" href="#experience">
+          Skip ads <SkipForward size={16} fill="currentColor" aria-hidden="true" />
+        </a>
       </div>
     </div>
   );

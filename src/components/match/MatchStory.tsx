@@ -64,8 +64,8 @@ export default function MatchStory() {
           <a className="button" href="#about" data-kickoff>
             <Play size={16} fill="currentColor" aria-hidden="true" /> Kick off
           </a>
-          <a className="quiet-link" href="#projects">
-            Skip to the projects
+          <a className="quiet-link" href="#corners">
+            Skip the match
           </a>
           <a
             className="quiet-link"

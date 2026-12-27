@@ -1,3 +1,5 @@
+import Corners from "@/components/corners/Corners";
+import Guide from "@/components/corners/Guide";
 import Experience from "@/components/Experience";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
@@ -12,11 +14,13 @@ export default function Home() {
       <main id="main-content">
         <MatchStory />
         <div className="full-time pitch">
+          <Corners />
           <Projects />
           <Experience />
           <Notes />
         </div>
       </main>
+      <Guide />
       <Footer home />
     </>
   );

@@ -62,13 +62,20 @@ const plays = [
   },
 ];
 
-export default function NoteCover({ issue }: { issue: number }) {
+/** `id` keeps its chalk apart when the same play is on the page twice. */
+export default function NoteCover({
+  issue,
+  id = String(issue),
+}: {
+  issue: number;
+  id?: string;
+}) {
   const play = plays[(issue - 1) % plays.length];
   return (
     <svg className="note-play" viewBox="0 0 600 430" aria-hidden="true">
       <defs>
         <marker
-          id={`tip-${issue}`}
+          id={`tip-${id}`}
           viewBox="0 0 12 12"
           refX="9"
           refY="6"
@@ -78,15 +85,15 @@ export default function NoteCover({ issue }: { issue: number }) {
         >
           <path d="M2 1l8 5-8 5" fill="none" stroke="context-stroke" strokeWidth="2.4" />
         </marker>
-        <filter id={`chalk-${issue}`} x="-5%" y="-5%" width="110%" height="110%">
+        <filter id={`chalk-${id}`} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed={issue} />
           <feDisplacementMap in="SourceGraphic" scale="5" />
         </filter>
       </defs>
-      <g filter={`url(#chalk-${issue})`}>
+      <g filter={`url(#chalk-${id})`}>
         <path className="play-pitch" d="M620 60H470v310h150M620 140h-72v150h72" />
         {play.run.map((d) => (
-          <path key={d} className="play-run" d={d} markerEnd={`url(#tip-${issue})`} />
+          <path key={d} className="play-run" d={d} markerEnd={`url(#tip-${id})`} />
         ))}
         {play.pass.map((d) => (
           <path
@@ -94,7 +101,7 @@ export default function NoteCover({ issue }: { issue: number }) {
             className="play-pass"
             d={d}
             pathLength="100"
-            markerEnd={`url(#tip-${issue})`}
+            markerEnd={`url(#tip-${id})`}
           />
         ))}
         {play.ours.map(([x, y]) => (

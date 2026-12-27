@@ -1,12 +1,13 @@
 import { ArrowUp, ArrowUpRight, Mail } from "lucide-react";
 import { CODEFORCES, EMAIL, GITHUB, LEETCODE, LINKEDIN, RESUME } from "@/data/links";
+import Ball from "./Ball";
 import "./footer.css";
 
 const site = [
   { name: "The match", href: "/#home" },
   { name: "Projects", href: "/#projects" },
-  { name: "Clubs", href: "/#experience" },
-  { name: "Line-up", href: "/#skills" },
+  { name: "Experience", href: "/#experience" },
+  { name: "Skills", href: "/#skills" },
   { name: "Blog", href: "/blog" },
 ];
 const away = [
@@ -46,7 +47,7 @@ const net = (() => {
 export default function Footer({ home = false }: { home?: boolean }) {
   const to = (href: string) => (home ? href.replace("/#", "#") : href);
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" id="get-in-touch">
       <div className="wrap">
         <div className="footer-top">
           <div className="footer-call">
@@ -94,19 +95,7 @@ export default function Footer({ home = false }: { home?: boolean }) {
             <path d={net} />
           </svg>
           <div className="footer-ball">
-            <svg viewBox="-17 -17 34 34">
-              <defs>
-                <radialGradient id="footer-ball" cx="0.36" cy="0.3" r="0.85">
-                  <stop offset="0.45" stopColor="#fff" />
-                  <stop offset="1" stopColor="#b9c3bd" />
-                </radialGradient>
-              </defs>
-              <circle r="16" fill="url(#footer-ball)" />
-              <path
-                fill="#17200f"
-                d="m0-7 6.700 4.900-2.600 7.800h-8.200l-2.600-7.800ZM-4-15.500h8l-4 3.500ZM14.600-6.500l1.200 7-3.800-3.300ZM10.500 12l-6.500 3.600 1.500-4.800ZM-10.500 12l5-1.200 1.500 4.800ZM-14.600-6.500l2.600 3.700-3.800 3.300Z"
-              />
-            </svg>
+            <Ball id="footer-ball" />
           </div>
         </div>
       </div>

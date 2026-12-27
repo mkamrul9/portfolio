@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronsRight, Pause, Play } from "lucide-react";
+import { ArrowDown, ChevronsRight, Pause, Play } from "lucide-react";
 import { isPhone, needsFilm, rememberFilm } from "./files";
 import { openReport } from "./report";
 import type { Dot, ShotResult, Stadium, Stage } from "./stage";
@@ -20,6 +20,9 @@ const LIGHT_KEY = "match-light";
  * a comfortable 210 words a minute, and no standing about afterwards.
  */
 const readingTime = (words: number) => clamp(words * 250 - 3000, 2200, 7500);
+
+/** At the penalty, autoplay leaves this much longer to take it, in ms. */
+const PENALTY_WAIT = 5000;
 
 const CALLS: Record<ShotResult, string> = {
   goal: "Goal!",
@@ -68,6 +71,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
   const loading = useRef<HTMLParagraphElement>(null);
   const controls = useRef({ play: () => {}, pause: () => {}, next: () => {} });
   const [playing, setPlaying] = useState(false);
+  const [last, setLast] = useState(false);
   const [score, setScore] = useState({ goals: 0, stops: 0 });
   const [call, setCall] = useState<{ id: number; result: ShotResult } | null>(
     null,
@@ -106,6 +110,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       while (i < final && y + screen * 0.5 >= chapters[i + 1].top) i++;
       if (i !== chapter) {
         chapter = i;
+        setLast(i === final);
         stage?.setChapter(i);
       }
       for (const c of chapters) {
@@ -139,6 +144,12 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       });
     };
 
+    /** After the penalty the page goes on, whatever people expect. */
+    const leave = () =>
+      document
+        .getElementById("corners")
+        ?.scrollIntoView({ behavior: still ? "instant" : "smooth" });
+
     /* Autoplay: read, turn the page, repeat, until the visitor takes over. */
     let auto = false;
     let restedAt = 0;
@@ -156,12 +167,18 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       restedAt = performance.now();
       go(to);
     };
-    controls.current = { play: () => play(), pause, next: () => go(chapter + 1) };
+    controls.current = { play: () => play(), pause, next: () => (chapter === final ? leave() : go(chapter + 1)) };
     const turnPage = (now: number, settled: boolean) => {
       if (!settled) restedAt = 0;
       else if (!restedAt) restedAt = now;
-      else if (now - restedAt > chapters[chapter].reading) {
-        if (chapter === final) return pause();
+      else if (
+        now - restedAt >
+        chapters[chapter].reading + (chapter === final ? PENALTY_WAIT : 0)
+      ) {
+        if (chapter === final) {
+          pause();
+          return leave();
+        }
         restedAt = now;
         go(chapter + 1);
       }
@@ -240,7 +257,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
       pause();
       if (html.hasAttribute("data-past-match") || event.altKey || event.metaKey || event.ctrlKey)
         return;
-      if (event.key === "ArrowRight") go(chapter + 1);
+      if (event.key === "ArrowRight") controls.current.next();
       else if (event.key === "ArrowLeft") go(chapter - 1);
     };
     const onKeyUp = (event: KeyboardEvent) => {
@@ -565,7 +582,7 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
             height={288}
             aria-hidden="true"
           />
-          <div className="match-board">
+          <div className={`match-board ${last ? "is-last" : ""}`}>
             <span className="match-team">KAM</span>
             <span className="match-score">
               {score.goals}–{score.stops}
@@ -592,13 +609,23 @@ export default function MatchStage({ children }: { children: React.ReactNode }) 
             <button
               type="button"
               className="match-control match-next"
-              aria-label="Next play"
+              aria-label={
+                last
+                  ? "More below: projects, experience, skills and blog"
+                  : "Next play"
+              }
               onClick={() => {
                 controls.current.pause();
                 controls.current.next();
               }}
             >
-              <ChevronsRight size={18} />
+              {last ? (
+                <>
+                  More below <ArrowDown size={18} aria-hidden="true" />
+                </>
+              ) : (
+                <ChevronsRight size={18} />
+              )}
             </button>
           </div>
         </div>

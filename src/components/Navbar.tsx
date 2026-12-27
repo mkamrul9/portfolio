@@ -9,6 +9,7 @@ const links = [
   { name: "Projects", href: "#projects" },
   { name: "About", href: "#about" },
   { name: "Experience", href: "#experience" },
+  { name: "Skills", href: "#skills" },
   { name: "Blog", href: "/blog" },
 ];
 export default function Navbar() {
@@ -26,6 +27,7 @@ export default function Navbar() {
       "contact",
       "projects",
       "experience",
+      "skills",
       "blog",
     ];
     const update = () => {

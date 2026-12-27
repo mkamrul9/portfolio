@@ -16,7 +16,6 @@ const tabs = projectData.map((project, i) => ({
 export default function Projects() {
   return (
     <section id="projects" className="ads">
-      <span className="centre-circle" aria-hidden="true" />
       <div className="wrap ads-head">
         <h2>The commercial break</h2>
         <p className="section-intro">

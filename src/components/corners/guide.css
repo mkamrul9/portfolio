@@ -1,0 +1,76 @@
+/* The scoreboard's place, once the match is over: where you are, what's next. */
+.guide {
+  position: fixed;
+  z-index: 40;
+  right: max(var(--gutter), calc((100% - var(--wide)) / 2));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  height: 48px;
+  background: #17200f;
+  color: #fff;
+  box-shadow: 0 4px 18px #0006;
+  translate: 0 90px;
+  visibility: hidden;
+  transition:
+    translate 0.35s cubic-bezier(0.2, 0.9, 0.3, 1),
+    visibility 0s 0.35s;
+}
+.guide[data-on] {
+  translate: none;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.guide a {
+  display: flex;
+  align-items: center;
+  transition: background 0.2s;
+}
+.guide-map {
+  padding-inline: 11px;
+}
+.guide-map:hover {
+  background: #34402a;
+}
+.guide-map svg {
+  width: 34px;
+  fill: none;
+  stroke: #ffffffb0;
+  stroke-width: 1.6;
+}
+.guide-map .is-here {
+  fill: var(--accent);
+}
+.guide-map circle {
+  fill: #17200f;
+}
+.guide-next {
+  gap: 10px;
+  padding-inline: 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 800 17px/1 var(--display);
+  letter-spacing: -0.015em;
+}
+.guide-next:hover {
+  background: #ffdc72;
+}
+.guide-next small {
+  font: 600 15px/1 var(--text);
+  letter-spacing: 0;
+}
+.guide-next svg {
+  stroke-width: 3;
+}
+.guide a:focus-visible {
+  outline-color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide {
+    transition: none;
+  }
+}
+@media print {
+  .guide {
+    display: none;
+  }
+}

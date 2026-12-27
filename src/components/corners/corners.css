@@ -1,0 +1,370 @@
+/* Pick a corner: the whole page as a pitch seen from above, one section in each
+   corner and the ball on the centre spot. */
+.section.corners {
+  padding-block: 72px 96px;
+}
+.corners::before {
+  display: none;
+}
+.corners-pitch {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  height: clamp(440px, calc(100vh - 370px), 580px);
+  height: clamp(440px, calc(100svh - 370px), 580px);
+  border: 3px solid var(--chalk);
+}
+/* The halfway line, and the centre circle */
+.corners-pitch::before,
+.corners-pitch::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.corners-pitch::before {
+  inset-block: 0;
+  left: 50%;
+  border-left: 3px solid var(--chalk);
+  translate: -50%;
+}
+.corners-pitch::after {
+  left: 50%;
+  top: 50%;
+  width: 132px;
+  aspect-ratio: 1;
+  border: 3px solid var(--chalk);
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+
+/* ---------- One corner ---------- */
+
+/* The words stand by the flag, the picture towards the middle. */
+.corner {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+  padding: 34px 36px;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+.corner:nth-child(even) {
+  flex-direction: row-reverse;
+}
+.corner:nth-child(n + 3) {
+  align-items: flex-end;
+}
+/* The quarter circle the corner is taken from */
+.corner::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  aspect-ratio: 1;
+  border: 3px solid var(--chalk);
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.corner:nth-child(even)::before {
+  left: 100%;
+}
+.corner:nth-child(n + 3)::before {
+  top: 100%;
+}
+.corner-words {
+  flex: 0 0 47%;
+  display: grid;
+  gap: 10px;
+}
+.corner strong {
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
+  font: 800 clamp(26px, 3.1vw, 42px) / 1 var(--display);
+  font-stretch: 116%;
+  letter-spacing: -0.035em;
+}
+.corner strong svg {
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  color: var(--accent);
+  stroke-width: 3;
+}
+.corner-words > span {
+  max-width: 24ch;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.corner-art {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.corner-art > * {
+  position: absolute;
+  filter: drop-shadow(0 8px 8px #0005);
+}
+.corner-art img {
+  width: auto;
+  max-width: none;
+}
+.is-projects img:nth-child(1) {
+  height: 74%;
+  left: 0;
+  top: 2%;
+  rotate: -6deg;
+}
+.is-projects img:nth-child(2) {
+  height: 96%;
+  right: 4%;
+  top: 0;
+  rotate: 7deg;
+}
+.is-projects img:nth-child(3) {
+  height: 84%;
+  left: 50%;
+  bottom: 0;
+  translate: -52%;
+}
+.is-experience img:nth-child(1) {
+  height: 92%;
+  right: 10%;
+  top: 0;
+  rotate: 8deg;
+}
+.is-experience img:nth-child(2) {
+  height: 104%;
+  left: 14%;
+  top: -2%;
+  rotate: -5deg;
+}
+.corner-shirt {
+  display: grid;
+  place-items: center;
+  height: 78%;
+  aspect-ratio: 300 / 327;
+  padding-top: 4%;
+  background: center / contain no-repeat;
+  font: 800 clamp(22px, 3vw, 42px) / 1 var(--display);
+  font-stretch: 112%;
+}
+.corner-shirt:nth-child(1) {
+  left: 2%;
+  top: 0;
+  rotate: -8deg;
+}
+.corner-shirt:nth-child(2) {
+  right: 2%;
+  top: 0;
+  color: #17200f;
+  rotate: 8deg;
+}
+.corner-shirt:nth-child(3) {
+  left: 50%;
+  bottom: -2%;
+  translate: -50%;
+}
+.is-blog > span {
+  height: 82%;
+  aspect-ratio: 600 / 430;
+  background: var(--paper);
+}
+.is-blog > span:nth-child(1) {
+  right: 6%;
+  top: 0;
+  rotate: 6deg;
+}
+.is-blog > span:nth-child(2) {
+  left: 4%;
+  bottom: 0;
+  rotate: -5deg;
+}
+.is-blog .note-play {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Flags and ball ---------- */
+
+.corner-flag {
+  position: absolute;
+  z-index: 2;
+  left: -3px;
+  top: -40px;
+  width: 3px;
+  height: 40px;
+  background: var(--ink);
+  rotate: -7deg;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.corner-flag::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 20px;
+  height: 15px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transform-origin: left;
+  animation: corner-flutter 0.9s ease-in-out infinite alternate;
+}
+@keyframes corner-flutter {
+  from {
+    transform: skewY(-9deg);
+  }
+  to {
+    transform: skewY(8deg) scaleX(0.84);
+  }
+}
+.corner-flag:nth-of-type(even) {
+  left: auto;
+  right: -3px;
+  rotate: 7deg;
+}
+.corner-flag:nth-of-type(n + 3) {
+  top: auto;
+  bottom: -2px;
+}
+.corner-flag:nth-of-type(2)::before {
+  animation-delay: -0.4s;
+}
+.corner-flag:nth-of-type(3)::before {
+  animation-delay: -0.7s;
+}
+.corners-ball {
+  position: absolute;
+  z-index: 3;
+  left: calc(50% - 19px);
+  top: calc(50% - 19px);
+  width: 38px;
+  height: 38px;
+  pointer-events: none;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.corners-ball svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 3px #0006);
+}
+
+.corners-more {
+  margin-top: 22px;
+  color: var(--muted);
+}
+.corners-more a {
+  color: var(--ink);
+}
+
+/* Pointing at a corner sets the ball rolling that way. */
+@media (hover: hover) {
+  .corner:hover {
+    background: #f8f6ec14;
+  }
+  .corner:hover .corner-art {
+    transform: scale(1.05);
+  }
+  .corners-pitch:has(.corner:nth-child(1):hover) .corners-ball {
+    transform: translate(-46px, -26px) rotate(-140deg);
+  }
+  .corners-pitch:has(.corner:nth-child(2):hover) .corners-ball {
+    transform: translate(46px, -26px) rotate(140deg);
+  }
+  .corners-pitch:has(.corner:nth-child(3):hover) .corners-ball {
+    transform: translate(-46px, 26px) rotate(-140deg);
+  }
+  .corners-pitch:has(.corner:nth-child(4):hover) .corners-ball {
+    transform: translate(46px, 26px) rotate(140deg);
+  }
+}
+.corner:active {
+  background: #f8f6ec24;
+}
+.corner:focus-visible {
+  outline-offset: -8px;
+}
+
+/* A phone gets the pitch upright, all four corners on one screen. */
+@media (max-width: 760px) {
+  .section.corners {
+    padding-block: 36px 64px;
+  }
+  .corners .section-heading {
+    gap: 14px;
+    margin-bottom: 44px;
+  }
+  .corners .section-intro {
+    max-width: 34ch;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .corners-pitch {
+    height: clamp(400px, calc(100vh - 330px), 500px);
+    height: clamp(400px, calc(100svh - 330px), 500px);
+  }
+  .corners-pitch::before {
+    inset: auto 0;
+    top: 50%;
+    border-left: 0;
+    border-top: 3px solid var(--chalk);
+    translate: 0 -50%;
+  }
+  .corners-pitch::after {
+    width: 84px;
+  }
+  .corner,
+  .corner:nth-child(even) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 18px 14px;
+  }
+  .corner:nth-child(n + 3) {
+    flex-direction: column-reverse;
+  }
+  .corner::before {
+    width: 26px;
+  }
+  .corner-words {
+    flex: none;
+    gap: 5px;
+  }
+  .corner strong {
+    font-size: clamp(18px, 5.2vw, 26px);
+  }
+  .corner-words > span {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .corner-flag {
+    top: -30px;
+    height: 30px;
+  }
+  .corner-flag::before {
+    width: 15px;
+    height: 12px;
+  }
+  .corners-ball {
+    left: calc(50% - 15px);
+    top: calc(50% - 15px);
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner-flag::before {
+    animation: none;
+  }
+}
